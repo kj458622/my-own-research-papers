@@ -1,0 +1,3 @@
+# 2.1 Semantic Mapping for Robot Navigation
+
+Semantic mapping augments metric maps with object, region, and relational information. Early systems combined SLAM with object detection to label observed scenes [14]. Later work focused on compact and structured representations that remain expressive while being efficient to maintain [15], as well as semantic organization that supports consistent indoor navigation [16]. More recent openvocabulary scene graphs expose object-level spatial relations directly to language models for scene querying and planning [17]. These approaches treat the map as trustworthy once built, but they do not verify whether a new instruction is actually consistent with it.

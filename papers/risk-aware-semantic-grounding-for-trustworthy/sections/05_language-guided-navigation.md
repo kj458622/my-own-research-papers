@@ -1,0 +1,3 @@
+# 2.2 Language-Guided Navigation
+
+Instruction following has been studied extensively in simulation and on real robots. Benchmarks such as R2R and ALFRED require agents to execute multistep instructions with sequential subgoals and object interactions [1, 2]. One line of work maps language and perception directly to actions, which typically requires large training sets and is difficult to interpret. Another uses modular pipelines that translate instructions into symbolic goals or waypoints for classical planners [3]. While more interpretable, these systems still assume that the instruction is valid and focus on task completion rather than on detecting whether execution is appropriate.

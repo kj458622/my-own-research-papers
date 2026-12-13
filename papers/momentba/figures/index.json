@@ -1,0 +1,122 @@
+[
+  {
+    "id": "fig-1-p2",
+    "kind": "figure",
+    "number": 1,
+    "label": "Figure 1",
+    "caption": "Fig. 1: We present MomentBA, a differentiable bundle adjustment framework that models anisotropic correspondence uncertainty from similarity responses via second-order spatial moments. The left shows correspondence images and uncertainty visualization, the middle illustrates geometry-induced uncertainty estimation and its integration into bundle adjustment, and the right demonstrates improved trajectory estimation under challenging scenes.",
+    "page": 2,
+    "bbox": [
+      41.0,
+      49.8,
+      571.0,
+      269.1
+    ],
+    "file": "figures/fig-1-p2.png",
+    "confidence": "high",
+    "sections": [
+      "02"
+    ],
+    "mentions": [
+      "02"
+    ]
+  },
+  {
+    "id": "fig-2-p4",
+    "kind": "figure",
+    "number": 2,
+    "label": "Figure 2",
+    "caption": "Fig. 2: Overview of MomentBA. Similarity responses from the tracking network are used to derive anisotropic covariances via spatial moments, which are incorporated into bundle adjustment for uncertainty-aware optimization and learning.",
+    "page": 4,
+    "bbox": [
+      41.0,
+      48.4,
+      575.2,
+      470.1
+    ],
+    "file": "figures/fig-2-p4.png",
+    "confidence": "high",
+    "sections": [
+      "06",
+      "04",
+      "05"
+    ],
+    "mentions": [
+      "04",
+      "05",
+      "06"
+    ]
+  },
+  {
+    "id": "fig-3-p6",
+    "kind": "figure",
+    "number": 3,
+    "label": "Figure 3",
+    "caption": "Fig. 3: Statistics of MomentBA covariance across feature types. Distributions of anisotropy ratio λ /λ , covariance trace tr(Σ),",
+    "page": 6,
+    "bbox": [
+      41.0,
+      48.1,
+      571.0,
+      381.5
+    ],
+    "file": "figures/fig-3-p6.png",
+    "confidence": "high",
+    "sections": [
+      "08",
+      "10"
+    ],
+    "mentions": [
+      "08",
+      "10"
+    ]
+  },
+  {
+    "id": "fig-4-p6",
+    "kind": "figure",
+    "number": 4,
+    "label": "Figure 4",
+    "caption": "Fig. 4: Visualization of the estimated anisotropic correspon- As shown in Fig. 3, MomentBA covariance exhibits clear dence covariance on the EuRoC MAV dataset. geometry-dependent characteristics. For corner features, the estimated uncertainty remains compact and nearly isotropic, with an anisotropy ratio close to the isotropic reference (λ /λ = 1) and a small covariance trace (median tr(Σ) =",
+    "page": 6,
+    "bbox": [
+      41.0,
+      401.1,
+      571.0,
+      660.4
+    ],
+    "file": "figures/fig-4-p6.png",
+    "confidence": "high",
+    "sections": [
+      "10",
+      "11"
+    ],
+    "mentions": [
+      "10",
+      "11"
+    ]
+  },
+  {
+    "id": "fig-5-p7",
+    "kind": "figure",
+    "number": 5,
+    "label": "Figure 5",
+    "caption": "Fig. 5: Trajectory comparison of different methods on the TartanAir v1 Hard dataset.",
+    "page": 7,
+    "bbox": [
+      41.0,
+      212.0,
+      568.5,
+      630.9
+    ],
+    "file": "figures/fig-5-p7.png",
+    "confidence": "high",
+    "sections": [
+      "10",
+      "11"
+    ],
+    "mentions": [
+      "10",
+      "11"
+    ]
+  }
+]

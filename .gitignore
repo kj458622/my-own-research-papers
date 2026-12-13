@@ -1,0 +1,21 @@
+# 설치·빌드 결과
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+__pycache__/
+.showcase-build/
+
+# 비밀값: 설정 이름만 담은 .env.example만 올린다
+.env
+.env.*
+!.env.example
+
+# 앱이 실행 중에 만드는 것
+/library/
+/trash/
+papers/*/pages/
+papers/*/qa/session.json
+
+# 개인 설정
+.claude/settings.local.json

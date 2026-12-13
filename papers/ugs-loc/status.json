@@ -1,0 +1,25 @@
+{
+  "stage": "analyzed",
+  "added_at": "2026-11-21T06:05:44.375Z",
+  "source": "upload:UGS-LOc.pdf",
+  "pipeline": {
+    "running": false,
+    "stage": "done",
+    "started_at": "2026-11-21T06:05:44.387Z",
+    "overview": "done",
+    "translate": {
+      "done": 19,
+      "total": 19
+    },
+    "chapters": {
+      "done": 14,
+      "total": 14
+    },
+    "figures": {
+      "done": 9,
+      "total": 9
+    },
+    "errors": [],
+    "finished_at": "2026-11-21T06:16:41.589Z"
+  }
+}

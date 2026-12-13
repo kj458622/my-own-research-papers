@@ -1,0 +1,25 @@
+{
+  "stage": "analyzed",
+  "added_at": "2026-12-08T02:12:32.958Z",
+  "source": "upload:MomentBA.pdf",
+  "pipeline": {
+    "running": false,
+    "stage": "done",
+    "started_at": "2026-12-08T02:12:33.016Z",
+    "overview": "done",
+    "translate": {
+      "done": 14,
+      "total": 14
+    },
+    "chapters": {
+      "done": 11,
+      "total": 11
+    },
+    "figures": {
+      "done": 5,
+      "total": 5
+    },
+    "errors": [],
+    "finished_at": "2026-12-08T02:16:24.440Z"
+  }
+}

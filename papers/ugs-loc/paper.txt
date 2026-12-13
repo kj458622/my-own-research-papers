@@ -1,0 +1,1041 @@
+# Front matter
+
+[p.1]
+
+Rethinking Pose Refinement in 3D Gaussian Splatting under Pose Prior and Geometric Uncertainty Mangyu Kong1
+
+arXiv:2603.16538v1 [cs.CV] 17 Mar 2026
+
+Yonsei University
+
+Jaewon Lee1
+
+Kookmin University
+
+# Abstract
+
+⋆
+
+Seongwon Lee2
+
+*
+
+Euntai Kim1,3
+
+Korea Institution of Science and Technology
+
+: Camera Sampling : Uncertainty PnP
+
+3D Gaussian Splatting (3DGS) has recently emerged as a powerful scene representation and is increasingly used for visual localization and pose refinement. However, despite its high-quality differentiable rendering, the robustness of 3DGS-based pose refinement remains highly sensitive to both the initial camera pose and the reconstructed geometry. In this work, we take a closer look at these limitations and identify two major sources of uncertainty: (i) pose prior uncertainty, which often arises from regression or retrieval models that output a single deterministic estimate, and (ii) geometric uncertainty, caused by imperfections in the 3DGS reconstruction that propagate errors into PnP solvers. Such uncertainties can distort reprojection geometry and destabilize optimization, even when the rendered appearance still looks plausible. To address these uncertainties, we introduce a relocalization framework that combines Monte Carlo pose sampling with Fisher Information–based PnP optimization. Our method explicitly accounts for both pose and geometric uncertainty and requires no retraining or additional supervision. Across diverse indoor and outdoor benchmarks, our approach consistently improves localization accuracy and significantly increases stability under pose and depth noise. Our code is available on the project website.
+
+# 1 Introduction
+
+Visual localization aims to estimate the 6-DoF camera pose of a query image within a known scene and plays a key role in AR/VR, autonomous driving, and robotics. A main factor governing the performance of localization methods is how the scene is represented. Traditional structure-based pipelines rely on sparse 3D point clouds reconstructed via Structure-from-Motion [44, 46]. Local features extracted from the query image are matched to reference images or 3D points [11, 41, 45], and the resulting correspondences * Corresponding authors.
+
+: Initial Pose : Hypothesis Pose : Refined Pose
+
+Figure 1. UGS-Loc. Our proposed framework refines camera pose by incorporating pose prior uncertainty via Monte Carlo sampling and geometric uncertainty via Uncertainty fields, achieving robust localization without retraining.
+
+are used to estimate the camera pose through PnP algorithms [12, 13, 25]. Scene Coordinate Regression (SCR) approaches [3–5] extend this paradigm by predicting dense scene coordinates, and Absolute Pose Regression (APR) methods [6, 8, 19, 28, 48] learn to map images directly to poses. These approaches illustrate how advances in map representation, from sparse geometric maps to implicitly learned coordinate or pose models, continue to shape the design of localization systems. Recently, neural scene representations such as NeRF [38] and 3DGS [20] emerged as a new type of scene representation, and they triggered the development of new pose-refinement methods. These methods can be summarized as render-and-compare. They first render a synthetic view from an initial pose obtained by retrieval [1, 24], APR, or SCR, and then align this view to the query image using photometric loss [30, 53, 64] or feature distances [7, 33, 56]. More recent methods [17, 28, 32] extend this idea: they find dense 2D–2D correspondences [26, 52] between the query and the rendered view,
+
+[p.2]
+
+(a) Previous 3DGS-based pose refinement methods Query image
+
+Bad Correspondence
+
+(a) Our 3DGS-based pose refinement
+
+Rendered image
+
+Correspondence Found !
+
+Query image
+
+3D Gaussian Splatting
+
+Pose Estimator
+
+Pose Estimator
+
+Rendered Depth
+
+Geometric Uncertainty
+
+High
+
+Where to Focus !
+
+Bad Pose Prior
+
+Bad Geometry
+
+Uncertainty Fields Fisher Information
+
+3D Gaussian Splatting
+
+Rendered Depth
+
+Bad pose prior
+
+Rendered image
+
+Perturb Importance Sampling
+
+Low
+
+Figure 2. Comparison between Previous 3DGS-based Pose Refinement and Our Proposed UGS-Loc. (a) Existing pipelines refine a single deterministic pose prior using rendered depth, which makes them vulnerable to inaccurate priors and geometric errors—leading to bad correspondences and unstable refinement. (b) Our method instead applies Monte Carlo pose sampling and geometric uncertainty from Fisher Information to guide correspondences and focus refinement on reliable regions, achieving robust pose estimation even under poor pose priors and uncertain geometry.
+
+lift these matches into 3D using rendered depth, and solve the pose with PnP-RANSAC. This correspondence-driven version of render-and-compare now leads pose refinement and achieves state-of-the-art relocalization accuracy in rendering-based pose refinement. However, when the pose refinement methods are applied to 3DGS, we believe that the existing pose refinement methods overlook some points and may degrade some performance.
+
+rectly from the Gaussian parameters via Fisher Information [18] and integrate this signal into the PnP-RANSAC process, guiding correspondence sampling toward geometrically trustworthy regions. By jointly modeling pose and geometric uncertainties inherent to 3DGS, UGS-Loc achieves robust, training-free localization that remains stable and consistent across challenging scene conditions.
+
+3D Gaussian Splatting models geometry with explicit elliptical primitives, but the primitives are just approximate and the depth they render is not uniformly reliable. Regions reconstructed from sparse training views [61] or contaminated by dynamic objects [21] often exhibit noticeable artifacts, leading to spatial variations in geometric accuracy. Despite these spatial variations, current refinement methods treat all rendered depths as equally trustworthy when lifting 2D–2D correspondences into 3D. As a result, they ignore the fact that reconstruction fidelity can vary significantly across different parts of the scene.
+
+# 2 Related Works
+
+This challenge becomes even more pronounced when considering the dependence on an accurate pose prior. Since 3DGS-based refinement [17, 28, 32] operates by rendering synthetic views from a single initial estimate, the quality of correspondence hinges on how well this pose is aligned with the true scene content. When the pose prior is biased or occluded by artifacts, the rendered viewpoints may exhibit limited visibility, causing feature matchers [11, 26, 52] to struggle to establish reliable correspondences. To address these challenges, we propose UGS-Loc, an uncertainty-aware pose refinement framework tailored to 3D Gaussian Splatting. UGS-Loc represents the pose prior as a distribution and explores it through Monte Carlo sampling, enabling the refinement pipeline to recover even when the initial pose lies far from reliable regions of the scene. In parallel, we quantify geometric uncertainty di-
+
+Visual Localization. The task of visual localization is to determine the pose of a query image in relation to a reconstructed 3D scene. A commonly used pre-built representation of the scene is a 3D point cloud reconstructed via Structure-from-Motion (SfM) [67]. Each 3D point in this cloud is associated with a set of visual descriptors from database images, allowing the system to establish reliable 2D–3D correspondences during localization. Query image keypoints are matched between the query image and the 3D model to establish 2D–3D correspondences [11, 44, 45, 54]. Scene coordinate regression (SCR) methods [4, 5, 58] train the network to acquire 2D-3D correspondences directly. The correspondences obtained from both methods are then fed into a PnP solver to estimate the camera pose. Alternatively, absolute pose regression (APR) [19, 48] predicts the 6-DoF camera pose directly from a query image through a neural network. However, these approaches often suffer from limited pose accuracy. Our method refines the poses estimated by SCR and APR methods using 3D Gaussian Splatting (3DGS) without requiring any additional training. Radiance Field-based Visual Localization. To overcome the sparsity and limited expressiveness of traditional 3D point cloud representations, recent works have explored dense scene representations such as radiance fields for visual localization. Leveraging the powerful novel-view syn-
+
+[p.3]
+
+thesis capability of Neural Radiance Fields (NeRF) [38] and Gaussian Splatting (3DGS) [20], these methods utilize photo-realistic rendering for both pose refinement and data augmentation. For instance, radiance field–based augmentation enriches APR frameworks [6, 28, 39] by generating synthetic training views across diverse viewpoints and lighting conditions, improving robustness and generalization to unseen domains. A dominant line of research adopts the render-andcompare strategy, where the initial camera pose is iteratively refined by minimizing discrepancies between the query image and novel views rendered from the estimated pose. iNeRF [64] pioneered this paradigm by optimizing the camera pose directly via inverse rendering in NeRF, inspiring a following works [30, 53]. These approaches optimizes poses directly using photometric [2] or featurespace alignment [7] to improve localization precision. In parallel, correspondence-based pipelines have emerged as a strong alternative. CROSSFIRE [40] integrates specialized feature descriptors tailored to neural scene representations, enabling accurate 2D–3D correspondence establishment followed by PnP-RANSAC for pose estimation. This design [34, 51, 66, 68] significantly boosts localization accuracy by leveraging features that are deeply aligned with the underlying radiance field. Beyond learning scene-specific descriptors, GSCPR [32] adopts a simpler and more efficient strategy: using a pose prior from APR or SCR, it renders high-quality synthetic views, performs direct 2D–2D matching with the query, lifts correspondences into 3D via rendered depth, and refines the pose through PnP optimization. Similar 2D-2D correspondence-driven refinement pipelines are also employed in several recent 3DGS-based localization methods [17, 28], where a coarse pose predicted by each method serves as the initial pose. Its simplicity and efficiency make this correspondence-based refinement pipeline a widely used baseline for 3DGS-based pose refinement. However, these refinement-based approaches still heavily rely on accurate pose priors or well-reconstructed scene geometry, making them vulnerable to uncertainty and geometric inconsistencies in practical scenarios. In this work, we address these limitations by introducing a localization framework that handles uncertainty in both pose prior and scene geometry.
+
+Bayes’ Rays [16] estimates spatial uncertainty by applying a perturbation field over a spatial grid and interpolating uncertainty at query points. Similarly, FisherRF [18] computes Fisher information over NeRF and 3DGS to measure viewdependent uncertainty. However, these uncertainty-quantification approaches are primarily designed for improving scene reconstruction, either by filtering out outliers [16, 21, 37] and distractors or by guiding active mapping [23, 65] and next-view selection [18, 43] for autonomous reconstruction, rather than addressing uncertainty for camera localization. Moreover, since most formulations depend on the query-point representation inherent to NeRF [38], they are not directly compatible with recent explicit models such as 3D Gaussian Splatting [20]. In contrast, our work investigates how geometric and pose uncertainties jointly affect localization reliability and introduces a probabilistic refinement framework that explicitly incorporates these uncertainties into the localization process.
+
+Uncertainty Quantification in Radiance Fields. Recent studies [16, 18, 62, 63, 65] have proposed diverse strategies to quantify uncertainty within Radiance Fields. NeRF-based methods [23, 62, 65] estimate the reliability of scene reconstruction by modeling uncertainty along casted rays, typically through ray-wise density distributions. Few-view uncertainty estimation methods [49, 63] model epistemic uncertainty using variational inference.
+
+Pose Prior Uncertainty. 3DGS-based pose refinement pipeline does not require any additional training and is both simple and efficient, which is why it is adopted in many recent works. However, this pipeline makes two key assumptions: an accurate pose prior and the precise geometry of the scene. First, if the pose prior has a significant error or is located in an area with high occlusion within the scene, matching with the query image fails, or the matching quality
+
+# 3 Method
+
+
+
+# 3.1 Overview
+
+Pose Refinement on 3DGS. In this work, we consider the uncertainty in camera pose refinement on 3DGS and propose a probabilistic pose refinement framework, as illustrated in Fig. 2. Pose refinement utilizing Gaussian Splatting [17, 28, 32] typically rely on deterministic pipelines, where the pose estimation module predicts the pose prior Tprior = [Ri , ti ] ∈ SE(3), which is then refined through Gaussian Splatting G. In these pipelines, a rendered image Ir from estimated pose Tprior and query image Iq are then used to extract 2D-2D correspondences Cq,r by leveraging 2D matching modules M like MASt3r [26] and LoFTR [52]. These 2D-2D pixel correspondences Cq,r = {(qi , ri )} are subsequently extended to 2D-3D correspondences C = {(qi , Xi )} using the rendered depth map Dr and the camera intrinsics K: z_i = D_r(\mathbf {r}_i), \quad \mathbf {X}_i = \mathbf {T}_\text {prior} \bigl ( z_i K^{-1} \tilde {\mathbf {r}}_i \bigr ), \label {eq:lift}
+
+(1)
+
+where r̃i = [ui , vi , 1]⊤ , ri = (ui , vi ) denotes the pixel in the rendered image, Finally, the pose prior Tprior is refined using a PnP-RANSAC solver [12, 13, 25] to predict the camera pose Trefined .
+
+[p.4]
+
+(a)
+
+(b)
+
+(c)
+
+(d)
+
+Figure 3. Distributions of Error–Confidence and Error–Uncertainty. We visualize the relationship between translation error and the aggregated matcher confidence (a,c) or aggregated depth uncertainty (b,d) for frames from the Kings (blue) and Hospital (orange) scenes of the Cambridge dataset. For each frame, the x-axis value represents the sum of confidence or uncertainty across all its 2D–2D correspondences. The green trend line illustrates that higher confidence and lower uncertainty consistently correlate with smaller localization errors.
+
+may degrade. As shown in Fig. 2, the refined pose generated from such deterministic refinement is highly sensitive to the initial pose prior from the pose estimator [5, 6, 8]. This issue arises from the reliance on a single deterministic pose estimate. To address this, we utilize modified Monte Carlo Localization [22, 55], which helps resolve such ambiguities and uncertainties by sampling multiple pose hypotheses and refining them probabilistically. Geometric Uncertainty. The 3DGS-based pose refinement pipeline is also dependent on the geometric quality of the 3DGS representation G. In the existing pipeline, pose prior is refined via PnP-RANSAC with the correspondence between 3D coordinate map Xr from Eq. (1). Even if the image synthesis is accurate, incorrect geometry can lead to erroneous 3D point information [16, 18, 63], which negatively impacts the final pose estimate. Building on these insights, we explore depth uncertainty in anchor-based Gaussian Splatting [35]. Through the depth uncertainty estimated across the scene, we propose an uncertainty-guided point sampling strategy for pose refinement. This sampling scheme explicitly exploits geometric reliability to mitigate failure cases caused by erroneous 3D points during PnP optimization process, as detailed in Sec. 3.2.
+
+# 3.2 Monte Carlo Refinement
+
+To account for pose prior uncertainty, we adopt an MCLinspired strategy that generates multiple pose hypotheses from the initial pose, refines each through our optimization procedure, and evaluates them via importance sampling. MCL represents the camera pose as a set of weighted (m) particles P = {(T(m) , w(m) )}M ∈ m=1 , where each T (m) SE(3) denotes a sampled particle and w its importance weight. However, standard MCL frameworks are computationally inefficient for 6DoF pose in this high-dimensional state space. The traditional prediction phase, which typically involves simple random perturbation or sampling from a wide prior, is non-directed and requires a prohibitively large number of particles to adequately cover the SE(3)
+
+manifold and converge. To address this, we replace prediction phase with local optimization as in Sec. 3.3. This step guides each particle toward a nearby mode in the likelihood distribution. Crucially, this optimization acts as a directed pre-correction mechanism, significantly minimizing the uncertainty introduced by the wide prior. After the pre-correction step, the importance weight w(m) of each particle m needs to be identified to sample the most likely particle. Rather than applying photometric error [30, 53, 64], which necessitates additional rendering and is highly susceptible to domain shift and scene appearance variations, we utilize two key metrics for efficient evaluation. Specifically, we leverage the matching confidence score Sm , which is a byproduct inherently generated by the 2D matching module M, and the geometric uncertainty map Um , described in Sec. 3.3. As illustrated in Fig. 3, a high matching confidence score Sm and low geometric uncertainty Um strongly correlate with a reduced pose error, validating their use as reliable weighting factors. These metrics are then combined to quantify the fitness of the refined pose and determine whether the particle belongs to a highlikelihood region near the true camera pose. Consequently, the importance weight w(m) for each refined particle m is defined as the product of the two complementary factors, normalized over the particle set P:
+
+w^{(m)} = \frac {\sum _{i=1}^{n_m} S_m(r_i) \cdot (1-U_m(r_i))}{\sum _{j=1}^{M} \sum _{i=1}^{n_j} S_j(r_i) \cdot (1-U_j(r_i))},
+
+(2)
+
+where ri denotes the 2D-2D correspondence pixels on the rendered image. Following weight assignment, the final pose estimate is derived by resampling the particles based on w(m) . The final estimated camera pose, T̂final , is then typically extracted from the resulting particle set by either selecting the particle with the highest weight or by calculating the weighted mean of the particle poses in SE(3) at the final iteration.
+
+[p.5]
+
+Image
+
+w. Uncertainty-based PnP
+
+w/o. Uncertainty-based PnP
+
+High
+
+of Gaussians N , this operation effectively projects the accumulated 3D uncertainty into a per-pixel 2D uncertainty map: \label {eq:uncertainty} U = \frac {1}{N}\sum _{i=1}^{N} \operatorname {tr}(\mathrm {G}_i)\, d_i\alpha _i \prod \nolimits _{j=1}^{i-1}(1-\alpha _j).
+
+Error(cm,º) : 13.62, 0.09
+
+Error(cm,º) : 16.78, 0.22
+
+Low
+
+Figure 4. Effect of Uncertainty-based PnP. We visualize the rendered uncertainty map together with 2D–2D correspondences projected onto the synthesized view. Green and red points denote inlier and outlier points, respectively. When applying our uncertainty-guided PnP, correspondences located in highuncertainty regions are naturally suppressed, yielding more reliable inliers and improved pose estimate results.
+
+# 3.3 Fisher Information Guided Pose Refinement
+
+Fisher Information Approximation. To identify geometric uncertainty from 3DGS into pose refinement, we extend the Fisher Information–based depth uncertainty to an anchor-based Gaussian Splatting representation [35] inspired by FisherRF [18]. Let the overall 3DGS model parameters be expressed as \theta = (\phi ,\, g), \qquad g = D(\phi ),
+
+(3)
+
+where ϕ denotes the anchor parameters and g the Gaussian attributes generated from decoder D. Following [18], the Fisher Information can be approximated under standard regularity conditions [47] as the expected negative Hessian of the log-likelihood: \mathcal {I}(x,\theta ) =-\,\mathbb {E}\!\left [\nabla ^2_{\theta } \log p(\mathbf {y}\mid \mathbf {x},\theta )\right ] = \mathrm {H}''[y|x,\theta ],
+
+(4)
+
+where x denotes the rendering pose. The Hessian matrix H′′ is computed from the Jacobian of the rendered outputs with respect to θ, which can be efficiently obtained via a single backward pass for a given view. In practice, we apply a Laplace approximation [10, 36] that replaces the full Hessian with its diagonal elements and a small regularization term: \mathrm {H}''[y|x,\theta ] \simeq \mathrm {diag}\big ( (\nabla _{\theta } f)^{\!\top } (\nabla _{\theta } f)\big ) + \lambda I.
+
+(5)
+
+Aggregating Depth Uncertainty. To quantify the geometric uncertainty, we aggregate Fisher Information I(xi , θ) from the given training views xi ∈ X in a global PNviews ′′ matrix G, defined as G = i=1 H [y|xi , θ]. Then, the uncertainty U of the estimated view xq is computed using the 3DGS rendering formulation, where each Gaussian’s geometric uncertainty is weighted by its depth contribution along the ray. By normalizing over the total number
+
+(6)
+
+Here, di and Gn represent the depth of gaussian i and the submatrix of G corresponding to the ith Gaussian point seen from the rendering view. Pose Estimation via Geometric Uncertainty. To incorporate the Fisher-based geometric uncertainty G into the pose optimization procedure, the 2D-3D correspondences C = {(qi , Xi )} from Eq. (1) are associated with a specific geometric uncertainty U (ri ). This U (ri ) quantifies the local geometric reliability of the reconstructed point Xi . Unlike the simple RANSAC-Sampler, which relies on uniform sampling, our framework introduces a probabilistic bias from uncertainty fields. We construct sampling weights si for each correspondence C based on this geometric reliability: s_i = e^{-\beta \, \bar {U}(r_i)} + \epsilon , (7) where Ū ∈ [0, 1] denotes the normalized uncertainty with all the uncertainty values of the matched pixels. This formulation biases the sampling stage towards geometrically reliable correspondences by assigning higher weights si . At each refinement iteration, the minimal 2D-3D subset Sk ⊂ C is sampled according to the probabilistic weights si . The estimated pose Tk is then calculated using the EPnP algorithm [25] iteratively. This iterative process ensures that each newly generated hypothesis is inherently guided toward stable geometric anchors, as illustrated in Fig. 4. Furthermore, we extend this bias to the consensus evaluation. The final pose TP refined is selected by maximizing the weighted consensus si .
+
+# 4 Experiments
+
+In this section, we present the localization performance and analysis of our proposed pose refinement pipeline. Sec. 4.1 reports localization accuracy across both indoor and outdoor benchmarks. Sec. 4.2 provides a detailed ablation study, examining the key components of our framework, including the comparison against simple iterative refinement, the influence of particle count, and the impact of different matching modules. Datasets. We evaluate our method on three widely used visual localization benchmarks: 7Scenes [50], 12Scenes [57], and Cambridge Landmarks [19]. The 7Scenes dataset [50] consists of seven indoor environments, from offices to living rooms, with spatial volumes ranging
+
+[p.6]
+
+DFNet
+
+DFNet + GS-CPR
+
+DFNet + Ours
+
+GT
+
+DFNet
+
+DFNet + GS-CPR
+
+DFNet + Ours
+
+Error(cm,º) : 26.41, 3.82
+
+Error(cm,º) : 2.77, 0.45
+
+Error(cm,º) : 7.99, 3.01
+
+Error(cm,º) : 1.43, 0.49
+
+GT
+
+Estimated Error(cm,º) : 33.02, 8.67
+
+Estimated Error(cm,º) : 2.41, 0.77
+
+Error(cm,º) : 0.55, 0.08
+
+GT
+
+Error(cm,º) : 132.15, 20.07
+
+GT
+
+Estimated Error(cm,º) : 10.48, 7.09
+
+Estimated Error(cm,º) : 4.91, 1.51
+
+Error(cm,º) : 0.88, 0.29
+
+Error(cm,º) : 55.01, 13.91
+
+Figure 5. Visualization of Localization Quality on the 7-Scenes dataset. Each triplet of images compares the ground-truth view (top-left) with the view rendered from (i) the input pose prior, (ii) the baseline GS-CPR refinement, and (iii) our UGS-Loc refinement (bottom-right). A closer alignment along the diagonal boundary indicates better pose accuracy.
+
+Chess
+
+Fire
+
+Heads
+
+Office
+
+Pumpkin Redkitchen
+
+Stairs
+
+Avg. ↓ [cm/◦ ]
+
+APR
+
+PoseNet [19] DFNet [6] Marepo [8] RAP [28]
+
+10/4.02 3/1.12 1.9/0.83 1/0.84
+
+27/10.0 6/2.30 2.3/0.92 6/3.44
+
+18/13.0 4/2.29 2.1/1.24 4/5.48
+
+17/5.97 6/1.54 2.9/0.93 5/1.92
+
+19/4.67 7/1.92 2.5/0.88 4/1.71
+
+22/5.91 7/1.74 2.9/0.98 7/2.11
+
+35/10.5 12/2.63 5.9/1.48 9/2.10
+
+21/7.74 6/1.93 2.9/1.04 5/2.51
+
+DSAC* [4] ACE [5] GLACE [58]
+
+0.5/0.17 0.5/0.18 0.6/0.18
+
+0.8/0.28 0.8/0.33 0.9/0.34
+
+0.5/0.34 0.5/0.33 0.6/0.34
+
+1.2/0.34 1.0/0.29 1.1/0.29
+
+1.2/0.28 1.0/0.22 0.9/0.23
+
+0.7/0.21 0.8/0.2 0.8/0.20
+
+2.7/0.78 2.9/0.81 3.2/0.93
+
+1.1/0.34 1.1/0.34 1.2/0.36
+
+FQN-MN [14] CrossFire [40] pNeRFLoc [66] DFNet + NeFeS50 [7] NeRFMatch [68] MCLoc [56] DFNet + GS-CPR [32] Marepo + GS-CPR [32] ACE + GS-CPR [32] STDLoc [17] DFNet + Ours Marepo + Ours ACE + Ours
+
+4.1/1.31 1/0.4 2/0.8 2/0.57 0.9/0.3 2/0.8 0.7/0.20 0.6/0.18 0.5/0.15 0.46/0.15 0.36/0.16 0.37/0.12 0.37/0.12
+
+10.5/2.97 5/1.9 2/0.88 2/0.74 1.1/0.4 3/1.4 0.9/0.32 0.7/0.28 0.6/0.25 0.57/0.24 0.48/0.20 0.48/0.20 0.47/0.20
+
+9.2/2.45 3/2.3 1/0.83 2/1.28 1.5/1.0 3/1.3 0.6/0.36 0.5/0.32 0.4/0.28 0.45/0.26 0.37/0.25 0.36/0.26 0.36/0.25
+
+3.6/2.36 5/1.6 3/1.05 2/0.56 3.0/0.8 4/1.3 1.2/0.32 1.1/0.29 0.9/0.26 0.86/0.24 0.77/0.21 0.78/0.22 0.77/0.22
+
+4.6/1.76 3/0.8 6/1.51 2/0.55 2.2/0.6 5/1.6 1.3/0.31 1.0/0.26 1.0/ 0.23 0.93/0.21 0.81/0.18 0.81/0.18 0.79/0.18
+
+16.1/4.42 2/0.8 5/1.54 2/0.57 1.0/0.3 6/1.6 0.9/0.25 0.8/0.21 0.7/0.17 0.63/0.19 0.59/0.15 0.59/0.15 0.58/0.15
+
+139.5/34.67 12/1.9 32/5.73 5/1.28 10.1/1.7 6/2.0 2.2/0.61 1.5/0.44 1.4/0.42 1.42/0.41 1.21/0.35 1.13/0.34 1.11/0.33
+
+28/7.3 4.4/1.38 7.3/1.76 2.4/0.79 2.8/0.7 4.1/1.43 1.1/0.34 0.9/0.28 0.8/0.25 0.76/0.24 0.66/0.21 0.65//0.21 0.64/0.21
+
+NRP
+
+Methods
+
+SCR
+
+Table 1. Localization Results on 7Scenes dataset. We report the median translation errors (cm) and rotation errors (◦ ). The best and second-best results are in bold and underline.
+
+from approximately 1 m³ to 18 m³. The 12Scenes [57] dataset extends this setting to larger indoor environments (14 m³ – 79 m³), providing more complex scene layouts and viewpoint diversity. The Cambridge Landmarks [19] dataset contains four large-scale outdoor scenes with spatial extents from 875 m² to 5600 m², capturing various urban landmarks under significant illumination and viewpoint changes. Implementation Details. In Monte Carlo Refinement, although lightweight matching [11, 31, 45] modules are employed, increasing the number of iterations N or particles m leads to a substantial rise in inference time, due to the
+
+repeated matching and pose–optimization steps. Therefore, we maintain the entire pose refinement process to N = 2 with m = 8 particles throughout all experiments. To further improve efficiency, the pose refinement and weighting of each particle are processed in parallel using multiprocessing as [56]. For the benchmark experiments, we use MASt3r [26] as the matching module without finetuning, while additional studies on alternative matching modules are presented in Sec. 4.2 and supplementary material. For the perturbation noise of Monte Carlo Refinement, the first iteration samples translation and rotation perturbations from a uniform distribution with ranges of 10cm and 0.01◦ , respectively. while subsequent iterations use 1 cm trans-
+
+[p.7]
+
+Table 2. Average Recall on 7-Scenes. We report the recall rate within the [2cm, 2◦ ] and [5cm, 5◦ ] error thresholds across the 7Scenes. Datasets
+
+7scenes
+
+Methods
+
+Avg. Acc ↑ [5cm, 5◦ ] Avg. Acc ↑ [2cm, 2◦ ]
+
+DFNet DFNet + GS-CPR DFNet + GS-CPR2 DFNet + UGS-Loc
+
+43.1 94.2 98.4 99.7
+
+8.4 76.5 86.1 95.1
+
+ACE ACE + GS-CPR ACE + GS-CPR2 ACE + UGS-Loc
+
+97.1
+
+83.3 93.1 93.1 95.6
+
+lation and 0.01◦ rotation noise. To derive the Fisher Information I(θ) on Scaffold-GS parameters [35], only the anchor feature and the local Gaussian offset is explored as the parameters θ. All experiments are conducted on an NVIDIA RTX A5000 GPU. Following GS-CPR [32], we train the Scaffold-GS [35] model for 30k iterations and adopt the exposure adaptation strategy. With our standard localization configuration (m = 8), rendering all particle views requires 190ms, and the batchified MASt3r inference takes 492ms. The uncertainty-guided PnP optimization with MASt3r matcher, executed in a multi-processing setting, adds 377ms. Overall, the end-to-end inference time is 1.1s per iteration. The total runtime can be adjusted by varying the number of particles. Notably, although MCLoc adopts a similar Monte Carlo–based refinement pipeline, its 80 iterations procedure requires around 2.4s per query, while our method remains within a practical runtime range under comparable settings. Baselines. We compare its localization performance with state-of-the-art approaches across three benchmark datasets [19, 29, 50]. The comparison includes absolute pose regression (APR) method [48], including PoseNet [19], DFNet [6], LENS [39], and RAP [28]; scene coordinate regression (SCR) methods such as DSAC* [4], ACE [5], and GLACE [58]; and neural rendering-based post-refinement (NRP) methods [7, 14, 17, 32, 40, 56, 66, 68], which leverage 2D-3D correspondence derived from neural scene representation or refine the initial pose by synthesising a novel view.
+
+# 4.1 Benchmark Results
+
+7-scenes [15, 50]. As shown in Tab. 1, we present the median translation and rotation errors for each scene. Our proposed method, UGS-Loc, achieves approximately 40% improvement from the prior poses estimated from ACE [5], DFNet [6], and merapo [8] in terms of both median translation and rotation errors. Furthermore, when compared to
+
+Table 3. Localization Results on 12Scenes dataset. We present the average percentage of frames whose estimated poses satisfy the [2cm, 2◦ ] and [5cm, 5◦ ] thresholds, along with the median translation and rotation errors (cm/◦ ) across the 12Scenes. Methods
+
+Avg. Err ↓ [cm/◦ ] Avg. ↑ [5cm, 5◦ ] Avg. ↑ [2cm, 2◦ ]
+
+Marepo DSAC* ACE GLACE Marepo + GS-CPR Marepo + UGS-Loc ACE + GS-CPR ACE + UGS-Loc
+
+2.1/1.04 0.5/0.25 0.7/0.26 0.7/0.25 0.7/0.28 0.5/0.21 0.5/0.21 0.4/0.18
+
+99.8 98.9 99.4
+
+50.4 96.7 97.2 97.5 90.9 95.3 98.7 99.1
+
+Table 4. Localization Results on Cambridge Landmark dataset. We report the median translation errors (cm) and rotation errors (◦ ). The best results are in bold and second-best results are indicated with an underline.
+
+APR
+
+Shop
+
+Church
+
+Avg. ↓ [cm/◦ ]
+
+Methods
+
+Kings
+
+Hospital
+
+PoseNet [19] MS-Transformer [48] LENS [39] DFNet [6] RAP [28]
+
+93/2.73 85/1.45 33/0.5 73/2.37 58/0.87
+
+224/7.88 147/6.62 237/5.94 175/2.43 88/3.20 166/4.12 44/0.9 27/1.6 53/1.6 200/2.98 67/2.21 137/4.02 81/1.20 33/1.64 60/1.83
+
+175/5.79 129/2.80 39/1.15 119/2.90 58/1.39
+
+ACE [5] GLACE [58]
+
+29/0.38 20/0.32
+
+31/0.61 20/0.41
+
+5/0.3 5/0.22
+
+19/0.6 9/0.3
+
+21/0.47 14/0.32
+
+FQN-MN [14] 28/0.4 54/0.8 13/0.6 CrossFire [40] 47/0.7 43/0.7 20/1.2 DFNet + NeFeS30 [7] 37/0.64 98/1.61 17/0.60 DFNet + NeFeS50 [7] 37/0.54 52/0.88 15/0.53 HR-APR [33] 36/0.58 53/0.89 13/0.51 NRP MCLoc [56] 31/0.42 39/0.73 12/0.45 RAPref [28] 18/0.38 22/0.42 8/0.39 DFNet + GS-CPR [32] 23/0.32 42/0.74 10/0.36 ACE + GS-CPR [32] 20/0.29 21/0.40 5/0.24 DFNet + Ours 18.7/0.19 14.5/0.29 3.9/0.15 ACE + Ours 17.8/0.18 13.8/0.30 4.2/0.16
+
+58/2 39/1.4 42/1.38 37/1.14 38/1.16 26/0.8 16/0.47 27/0.62 13/0.40 5.5/0.17 6.3/0.20
+
+38/1 37/1 49/1.06 35/0.77 35/0.78 27/0.6 16/0.42 26/0.51 15/0.33 10.7/0.20 10.5/0.21
+
+SCR
+
+GS-CPR [32], a purely deterministic radiance field–based pose refinement framework, our method shows an additional improvement about 20% for three initial pose estimators [5, 6, 8], despite employing a similar refinement procedure. Also, we demonstrate average accuracy of a 2cm, 2◦ and 5cm, 5◦ psoe error threshold in Tab. 2. In Tab. 2, we additionally include the results of GS-CPR2 , which applies the refinement structure of GS-CPR in an iterative manner for a fair comparison. GS-CPR2 performs relocalization iteratively by using the refined pose as the new initial pose. Our proposed UGS-Loc demonstrates higher accuracy than the original non-iterative refinement structure and also outperforms the iterative GS-CPR2 by 10% under the 2cm, 2◦ threshold. This improvement stems not from iterative refinement but from effectively addressing the limitations of the deterministic framework through our proposed probabilistic formulation. 12-scenes [57]. As shown in Tab. 3, we report the quantitative localization performance using Merapo [8] and ACE [5] as pose priors. Given the strong baseline accuracy of SCRbased methods [3, 58] on the [5cm, 5◦ ] threshold, we focus on the strict threshold [2cm, 2◦ ], where our approach
+
+[p.8]
+
+Table 5. Evaluating the Number of Particles for Refinement. We report the median translation and rotation errors (cm/◦ ) on the Cambridge Landmarks dataset across different particle counts used in the Monte Carlo Refinement. PP and NP denote pose prior and the number of particles
+
+Table 6. Evaluation with Different 2D Matching Module. We compare our probabilistic refinement framework using sparse feature matchers (SuperPoint (SP) [11] + LightGlue (LG) [31]) and dense correspondence model (MASt3r [26]). Prior
+
+PP
+
+NP
+
+DFNet
+
+ACE
+
+Kings
+
+Hospital
+
+Shop
+
+Church
+
+Avg. ↓ [cm/◦ ]
+
+18.7/0.20 16.24/0.36 5.5/0.20 6.6/0.20 19.1/0.19 15.1/0.29 4.6/0.19 6.0/0.18 18.7/0.19 14.50.29 3.9/0.15 5.5/0.17 18.2/0.20 13.8/0.27 4.2/0.16 5.1/0.16
+
+11.8/0.24 11.2/0.21 10.7/0.20 10.3/0.20
+
+17.8/0.21 18.8/0.19 17.8/0.18 17.0/0.18
+
+10.9/0.51 10.7/0.21 10.5/0.21 9.6/0.20
+
+14.8/0.30 14.3/0.28 13.8/0.30 11.9/0.28
+
+4.0/0.18 3.7/0.16 4.2/0.16 3.4/0.15
+
+6.9/0.23 6.8/0.21 6.3/0.20 6.1/0.19
+
+achieves the highest accuracy of 99.1%. Moreover, our method attains the lowest median translation and rotation errors across all scenes, outperforming the conventional refinement pipeline GS-CPR by delivering more precise and stable localization results. Cambridge Landmark [19]. As shown in Tab. 4, we evaluate localization performance using DFNet [6] and ACE [5] as pose priors. UGS-Loc reduces the median translation error of the baseline GS-CPR [32] by approximately 30%, demonstrating strong refinement capability. Notably, our framework converges reliably within only two iterations, consistently achieving high accuracy regardless of the quality of the initial pose prior. Although DFNet’s localization performance is significantly weaker than ACE, often differing by five times, our refinement module delivers similarly accurate results for both priors. This illustrates the ability of UGS-Loc to mitigate the uncertainty introduced by suboptimal pose priors. Remarkably, even in challenging cases such as the Shop scene, UGS-Loc with DFNet prior surpasses the refinement results obtained using ACE, further validating the robustness of our approach to prior noise.
+
+Matchers
+
+Baseline DFNet DFNet ACE ACE
+
+SP + LG MASt3r SP + LG MASt3r
+
+Kings
+
+Hospital
+
+23/0.32
+
+42/0.74
+
+20/0.22 19/0.19 19/0.23 18/0.20
+
+17/0.31 15/0.32 15/0.27 14 /0.30
+
+Church
+
+Avg. ↓ [cm/◦ ]
+
+10/0.36
+
+27/0.62
+
+26/0.51
+
+5.5/0.26 4.3/0.17 4.0/0.19 4.5/0.16
+
+7.7/0.25 5.8/0.18 7.8/0.26 6.5/0.21
+
+13/0.26 11/0.22 11/0.26 11/0.22
+
+Shop
+
+Figure 6. Comparison with Iteration-wise Pose Refinement. We visualize median translation and rotation errors over iterations on Church scene of the Cambridge Landmarks, comparing our UGSLoc with the iterative refinement strategy adopted in GS-CPR [32].
+
+Carlo Refinement. As shown in Tab. 5, we vary the number of particles from 2 to 16 while keeping the number of refinement iterations as 2. We observe that increasing the number of particles consistently improves both translation and rotation accuracy across all scenes. In particular, the performance gain is most pronounced when increasing the particle count. This suggests that using multiple pose hypotheses helps better capture the uncertainty of the pose prior and avoids convergence to suboptimal local minima.
+
+# 4.2 Ablation Study
+
+Comparison with Simple Iterative Refinement. We investigate whether the performance gain of our UGS-Loc simply stems from multiple refinement iterations. To this end, we conduct an experiment on the Cambridge Landmarks dataset by iteratively applying the deterministic baseline pipeline [32] several times and comparing it with our proposed probabilistic refinement. As shown in Fig. 6, even though iterative refinement with GS-CPR gradually reduces translation and rotation errors, it quickly saturates after the first iteration. In contrast, our method achieves both consistent convergence and lower final errors, demonstrating that the improvement originates from our framework rather than from repeated deterministic optimization. Effect of Particle Count on Pose Refinement. We analyze the effect of the number of particles used in the Monte
+
+Various Matching Modules. As shown in Tab. 6, our method demonstrates localization results compared to a lightweight sparse feature matcher (SuperPoint [11] + LightGlue [31]). While MASt3r tends to yield slightly higher accuracy due to its strong context reasoning and dense feature aggregation, our uncertainty-aware refinement achieves comparable localization accuracy even with lightweight sparse matchers. We report GS-CPR with MASt3r as baseline.
+
+# 5 Conclusion
+
+In this paper, we investigated the overlooked impact of prior pose and geometry uncertainty in 3D Gaussian Splatting-based pose refinement. To alleviate these issues, we proposed a probabilistic relocalization framework that
+
+[p.9]
+
+combines Monte Carlo sampling with Fisher Information–guided PnP optimization. This design handles uncertainty without requiring any retraining or scene-specific adjustments. Extensive experiments across indoor and outdoor benchmarks demonstrate that our method consistently improves localization accuracy and remains robust regardless of the choice of pose prior or matching module. Overall, our findings highlight that incorporating uncertainty into the 3DGS pipeline yields a more stable and reliable pose refinement process.
+
+# Acknowledgements
+
+This work was supported by Korea Evaluation Institute Of Industrial Technology (KEIT) grant funded by the Korea government(MOTIE) (No.20023455, Development of Cooperate Mapping, Environment Recognition and Autonomous Driving Technology for Multi Mobile Robots Operating in Large-scale Indoor Workspace), the KIST Institutional Program (No.2E33801-25-015) and the Institute of Information & Communications Technology Planning & Evaluation(IITP) grant funded by the Korea government(MSIT) (No.RS-2025-02219317, AI Star Fellowship, Kookmin University).
+
+# References
+
+[1] Relja Arandjelovic, Petr Gronat, Akihiko Torii, Tomas Pajdla, and Josef Sivic. Netvlad: Cnn architecture for weakly supervised place recognition. In Proceedings of the IEEE conference on computer vision and pattern recognition, pages 5297–5307, 2016. 1, 12, 13, 14, 16, 17 [2] Kazii Botashev, Vladislav Pyatov, Gonzalo Ferrer, and Stamatios Lefkimmiatis. Gsloc: Visual localization with 3d gaussian splatting. In 2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pages 5664– 5671. IEEE, 2024. 3 [3] Eric Brachmann and Carsten Rother. Visual camera relocalization from rgb and rgb-d images using dsac. IEEE transactions on pattern analysis and machine intelligence, 44(9):5847–5865, 2021. 1, 7 [4] Eric Brachmann, Alexander Krull, Sebastian Nowozin, Jamie Shotton, Frank Michel, Stefan Gumhold, and Carsten Rother. Dsac-differentiable ransac for camera localization. In Proceedings of the IEEE conference on computer vision and pattern recognition, pages 6684–6692, 2017. 2, 6, 7 [5] Eric Brachmann, Tommaso Cavallari, and Victor Adrian Prisacariu. Accelerated coordinate encoding: Learning to relocalize in minutes using rgb and poses. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 5044–5053, 2023. 1, 2, 4, 6, 7, 8, 13, 15 [6] Shuai Chen, Xinghui Li, Zirui Wang, and Victor A Prisacariu. Dfnet: Enhance absolute pose regression with direct feature matching. In Computer Vision–ECCV 2022: 17th European Conference, Tel Aviv, Israel, October 23–27, 2022, Proceedings, Part X, pages 1–17. Springer, 2022. 1, 3, 4, 6, 7, 8, 13, 15
+
+[7] Shuai Chen, Yash Bhalgat, Xinghui Li, Jia-Wang Bian, Kejie Li, Zirui Wang, and Victor Adrian Prisacariu. Neural refinement for absolute pose regression with feature synthesis. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 20987–20996, 2024. 1, 3, 6, 7 [8] Shuai Chen, Tommaso Cavallari, Victor Adrian Prisacariu, and Eric Brachmann. Map-relative pose regression for visual re-localization. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 20665– 20674, 2024. 1, 4, 6, 7 [9] Bowen Cheng, Ishan Misra, Alexander G Schwing, Alexander Kirillov, and Rohit Girdhar. Masked-attention mask transformer for universal image segmentation. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition, pages 1290–1299, 2022. 16 [10] Erik Daxberger, Agustinus Kristiadi, Alexander Immer, Runa Eschenhagen, Matthias Bauer, and Philipp Hennig. Laplace redux-effortless bayesian deep learning. Advances in neural information processing systems, 34:20089–20103, 2021. 5 [11] Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich. Superpoint: Self-supervised interest point detection and description. In Proceedings of the IEEE conference on computer vision and pattern recognition workshops, pages 224–236, 2018. 1, 2, 6, 8, 15 [12] Martin A Fischler and Robert C Bolles. Random sample consensus: a paradigm for model fitting with applications to image analysis and automated cartography. Communications of the ACM, 24(6):381–395, 1981. 1, 3 [13] Xiao-Shan Gao, Xiao-Rong Hou, Jianliang Tang, and HangFei Cheng. Complete solution classification for the perspective-three-point problem. IEEE transactions on pattern analysis and machine intelligence, 25(8):930–943, 2003. 1, 3 [14] Hugo Germain, Daniel DeTone, Geoffrey Pascoe, Tanner Schmidt, David Novotny, Richard Newcombe, Chris Sweeney, Richard Szeliski, and Vasileios Balntas. Feature query networks: Neural surface description for camera pose refinement. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 5071– 5081, 2022. 6, 7 [15] Ben Glocker, Shahram Izadi, Jamie Shotton, and Antonio Criminisi. Real-time rgb-d camera relocalization. In 2013 IEEE International Symposium on Mixed and Augmented Reality (ISMAR), pages 173–179. IEEE, 2013. 7 [16] Lily Goli, Cody Reading, Silvia Sellán, Alec Jacobson, and Andrea Tagliasacchi. Bayes’ rays: Uncertainty quantification for neural radiance fields. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 20061–20070, 2024. 3, 4 [17] Zhiwei Huang, Hailin Yu, Yichun Shentu, Jin Yuan, and Guofeng Zhang. From sparse to dense: Camera relocalization with scene-specific detector from feature gaussian splatting. In Proceedings of the Computer Vision and Pattern Recognition Conference, pages 27059–27069, 2025. 1, 2, 3, 6, 7, 16
+
+[p.10]
+
+[18] Wen Jiang, Boshu Lei, and Kostas Daniilidis. Fisherrf: Active view selection and mapping with radiance fields using fisher information. In European Conference on Computer Vision, pages 422–440. Springer, 2024. 2, 3, 4, 5 [19] Alex Kendall, Matthew Grimes, and Roberto Cipolla. Posenet: A convolutional network for real-time 6-dof camera relocalization. In Proceedings of the IEEE international conference on computer vision, pages 2938–2946, 2015. 1, 2, 5, 6, 7, 8, 15 [20] Bernhard Kerbl, Georgios Kopanas, Thomas Leimkühler, and George Drettakis. 3d gaussian splatting for real-time radiance field rendering. ACM Trans. Graph., 42(4):139–1, 2023. 1, 3 [21] Jonas Kulhanek, Songyou Peng, Zuzana Kukelova, Marc Pollefeys, and Torsten Sattler. Wildgaussians: 3d gaussian splatting in the wild. arXiv preprint arXiv:2407.08447, 2024. 2, 3 [22] Junghyun Kwon, Minseok Choi, Frank Chongwoo Park, and Changmook Chun. Particle filtering on the euclidean group: framework and applications. Robotica, 25(6):725– 737, 2007. 4 [23] Soomin Lee, Le Chen, Jiahao Wang, Alexander Liniger, Suryansh Kumar, and Fisher Yu. Uncertainty guided policy for active robotic 3d reconstruction using neural radiance fields. IEEE Robotics and Automation Letters, 7(4):12070– 12077, 2022. 3 [24] Seongwon Lee, Hongje Seong, Suhyeon Lee, and Euntai Kim. Correlation verification for image retrieval. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition, pages 5374–5384, 2022. 1 [25] Vincent Lepetit, Francesc Moreno-Noguer, and Pascal Fua. Ep n p: An accurate o (n) solution to the p n p problem. International journal of computer vision, 81(2):155–166, 2009. 1, 3, 5 [26] Vincent Leroy, Yohann Cabon, and Jérôme Revaud. Grounding image matching in 3d with mast3r. In European Conference on Computer Vision, pages 71–91. Springer, 2024. 1, 2, 3, 6, 8, 15, 16 [27] Siyuan Li, Lei Ke, Martin Danelljan, Luigi Piccinelli, Mattia Segu, Luc Van Gool, and Fisher Yu. Matching anything by segmenting anything. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 18963–18973, 2024. 13, 15 [28] Sihang Li, Siqi Tan, Bowen Chang, Jing Zhang, Chen Feng, and Yiming Li. Unleashing the power of data synthesis in visual localization. arXiv preprint arXiv:2412.00138, 2024. 1, 2, 3, 6, 7, 16 [29] Jingyu Lin, Jiaqi Gu, Bojian Wu, Lubin Fan, Renjie Chen, Ligang Liu, and Jieping Ye. Learning neural volumetric pose features for camera localization. In European Conference on Computer Vision, pages 198–214. Springer, 2024. 7 [30] Yunzhi Lin, Thomas Müller, Jonathan Tremblay, Bowen Wen, Stephen Tyree, Alex Evans, Patricio A Vela, and Stan Birchfield. Parallel inversion of neural radiance fields for robust pose estimation. In 2023 IEEE International Conference on Robotics and Automation (ICRA), pages 9377–9384. IEEE, 2023. 1, 3, 4
+
+[31] Philipp Lindenberger, Paul-Edouard Sarlin, and Marc Pollefeys. Lightglue: Local feature matching at light speed. In Proceedings of the IEEE/CVF International Conference on Computer Vision, pages 17627–17638, 2023. 6, 8, 15 [32] Changkun Liu, Shuai Chen, Yash Bhalgat, Siyan Hu, Ming Cheng, Zirui Wang, Victor Adrian Prisacariu, and Tristan Braud. Gs-cpr: Efficient camera pose refinement via 3d gaussian splatting. arXiv preprint arXiv:2408.11085, 2024. 1, 2, 3, 6, 7, 8, 14, 16, 17 [33] Changkun Liu, Shuai Chen, Yukun Zhao, Huajian Huang, Victor Prisacariu, and Tristan Braud. Hr-apr: Apr-agnostic framework with uncertainty estimation and hierarchical refinement for camera relocalisation. In 2024 IEEE International Conference on Robotics and Automation (ICRA), pages 8544–8550. IEEE, 2024. 1, 7 [34] Jianlin Liu, Qiang Nie, Yong Liu, and Chengjie Wang. Nerfloc: Visual localization with conditional neural radiance field. In 2023 IEEE International Conference on Robotics and Automation (ICRA), pages 9385–9392. IEEE, 2023. 3 [35] Tao Lu, Mulin Yu, Linning Xu, Yuanbo Xiangli, Limin Wang, Dahua Lin, and Bo Dai. Scaffold-gs: Structured 3d gaussians for view-adaptive rendering. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 20654–20664, 2024. 4, 5, 7, 16 [36] David JC MacKay. Bayesian interpolation. Neural computation, 4(3):415–447, 1992. 5 [37] Ricardo Martin-Brualla, Noha Radwan, Mehdi SM Sajjadi, Jonathan T Barron, Alexey Dosovitskiy, and Daniel Duckworth. Nerf in the wild: Neural radiance fields for unconstrained photo collections. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition, pages 7210–7219, 2021. 3 [38] Ben Mildenhall, Pratul P Srinivasan, Matthew Tancik, Jonathan T Barron, Ravi Ramamoorthi, and Ren Ng. Nerf: Representing scenes as neural radiance fields for view synthesis. Communications of the ACM, 65(1):99–106, 2021. 1, [39] Arthur Moreau, Nathan Piasco, Dzmitry Tsishkou, Bogdan Stanciulescu, and Arnaud de La Fortelle. Lens: Localization enhanced by nerf synthesis. In Conference on Robot Learning, pages 1347–1356. PMLR, 2022. 3, 7 [40] Arthur Moreau, Nathan Piasco, Moussab Bennehar, Dzmitry Tsishkou, Bogdan Stanciulescu, and Arnaud de La Fortelle. Crossfire: Camera relocalization on self-supervised features from an implicit representation. In Proceedings of the IEEE/CVF International Conference on Computer Vision, pages 252–262, 2023. 3, 6, 7 [41] Raul Mur-Artal, Jose Maria Martinez Montiel, and Juan D Tardos. Orb-slam: a versatile and accurate monocular slam system. IEEE transactions on robotics, 31(5):1147–1163, 2015. 1 [42] Guilherme Potje, Felipe Cadar, André Araujo, Renato Martins, and Erickson R Nascimento. Xfeat: Accelerated features for lightweight image matching. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 2682–2691, 2024. 13, 15 [43] Yunlong Ran, Jing Zeng, Shibo He, Jiming Chen, Lincheng Li, Yingfeng Chen, Gimhee Lee, and Qi Ye. Neurar: Neural
+
+[p.11]
+
+uncertainty for autonomous 3d reconstruction with implicit neural representations. IEEE Robotics and Automation Letters, 8(2):1125–1132, 2023. 3 [44] Paul-Edouard Sarlin, Cesar Cadena, Roland Siegwart, and Marcin Dymczyk. From coarse to fine: Robust hierarchical localization at large scale. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 12716–12725, 2019. 1, 2 [45] Paul-Edouard Sarlin, Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich. Superglue: Learning feature matching with graph neural networks. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition, pages 4938–4947, 2020. 1, 2, 6, 15 [46] Torsten Sattler, Will Maddern, Carl Toft, Akihiko Torii, Lars Hammarstrand, Erik Stenborg, Daniel Safari, Masatoshi Okutomi, Marc Pollefeys, Josef Sivic, et al. Benchmarking 6dof outdoor visual localization in changing conditions. In Proceedings of the IEEE conference on computer vision and pattern recognition, pages 8601–8610, 2018. 1 [47] Mark J Schervish. Theory of statistics. Springer Science & Business Media, 2012. 5 [48] Yoli Shavit, Ron Ferens, and Yosi Keller. Learning multiscene absolute pose regression with transformers. In Proceedings of the IEEE/CVF International Conference on Computer Vision, pages 2733–2742, 2021. 1, 2, 7 [49] Jianxiong Shen, Adria Ruiz, Antonio Agudo, and Francesc Moreno-Noguer. Stochastic neural radiance fields: Quantifying uncertainty in implicit 3d representations. In 2021 International Conference on 3D Vision (3DV), pages 972–981. IEEE, 2021. 3 [50] Jamie Shotton, Ben Glocker, Christopher Zach, Shahram Izadi, Antonio Criminisi, and Andrew Fitzgibbon. Scene coordinate regression forests for camera relocalization in rgb-d images. In Proceedings of the IEEE conference on computer vision and pattern recognition, pages 2930–2937, 2013. 5, 7, 15 [51] Gennady Sidorov, Malik Mohrat, Denis Gridusov, Ruslan Rakhimov, and Sergey Kolyubin. Gsplatloc: Grounding keypoint descriptors into 3d gaussian splatting for improved visual localization. arXiv preprint arXiv:2409.16502, 2024. 3 [52] Jiaming Sun, Zehong Shen, Yuang Wang, Hujun Bao, and Xiaowei Zhou. Loftr: Detector-free local feature matching with transformers. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition, pages 8922–8931, 2021. 1, 2, 3 [53] Yuan Sun, Xuan Wang, Yunfan Zhang, Jie Zhang, Caigui Jiang, Yu Guo, and Fei Wang. icomma: Inverting 3d gaussians splatting for camera pose estimation via comparing and matching. arXiv preprint arXiv:2312.09031, 2023. 1, 3, 4 [54] Hajime Taira, Masatoshi Okutomi, Torsten Sattler, Mircea Cimpoi, Marc Pollefeys, Josef Sivic, Tomas Pajdla, and Akihiko Torii. Inloc: Indoor visual localization with dense matching and view synthesis. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, pages 7199–7209, 2018. 2 [55] Sebastian Thrun, Wolfram Burgard, and Dieter Fox. Probabilistic Robotics. MIT Press, 2005. 4
+
+[56] Gabriele Trivigno, Carlo Masone, Barbara Caputo, and Torsten Sattler. The unreasonable effectiveness of pretrained features for camera pose refinement. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 12786–12798, 2024. 1, 6, 7 [57] Julien Valentin, Angela Dai, Matthias Nießner, Pushmeet Kohli, Philip Torr, Shahram Izadi, and Cem Keskin. Learning to navigate the energy landscape. In 2016 Fourth International Conference on 3D Vision (3DV), pages 323–332. IEEE, 2016. 5, 6, 7 [58] Fangjinhua Wang, Xudong Jiang, Silvano Galliani, Christoph Vogel, and Marc Pollefeys. Glace: Global local accelerated coordinate encoding. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 21562–21571, 2024. 2, 6, 7 [59] Yifan Wang, Xingyi He, Sida Peng, Dongli Tan, and Xiaowei Zhou. Efficient loftr: Semi-dense local feature matching with sparse-like speed. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition, pages 21666–21675, 2024. 13, 15 [60] Zhou Wang, Alan C Bovik, Hamid R Sheikh, and Eero P Simoncelli. Image quality assessment: from error visibility to structural similarity. IEEE transactions on image processing, 13(4):600–612, 2004. 16 [61] Haolin Xiong, Sairisheek Muttukuru, Rishi Upadhyay, Pradyumna Chari, and Achuta Kadambi. Sparsegs: Realtime 360 {\deg} sparse view synthesis using gaussian splatting. arXiv preprint arXiv:2312.00206, 2023. 2 [62] Dongyu Yan, Jianheng Liu, Fengyu Quan, Haoyao Chen, and Mengmeng Fu. Active implicit object reconstruction using uncertainty-guided next-best-view optimization. IEEE Robotics and Automation Letters, 8(10):6395–6402, 2023. 3 [63] Qingsong Yan, Qiang Wang, Kaiyong Zhao, Jie Chen, Bo Li, Xiaowen Chu, and Fei Deng. Cf-nerf: Camera parameter free neural radiance fields with incremental learning. In Proceedings of the AAAI Conference on Artificial Intelligence, pages 6440–6448, 2024. 3, 4 [64] Lin Yen-Chen, Pete Florence, Jonathan T Barron, Alberto Rodriguez, Phillip Isola, and Tsung-Yi Lin. inerf: Inverting neural radiance fields for pose estimation. In 2021 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pages 1323–1330. IEEE, 2021. 1, 3, 4 [65] Huangying Zhan, Jiyang Zheng, Yi Xu, Ian Reid, and Hamid Rezatofighi. Activermap: Radiance field for active mapping and planning. arXiv preprint arXiv:2211.12656, 2022. 3 [66] Boming Zhao, Luwei Yang, Mao Mao, Hujun Bao, and Zhaopeng Cui. Pnerfloc: Visual localization with pointbased neural radiance fields. In Proceedings of the AAAI Conference on Artificial Intelligence, pages 7450–7459, 2024. 3, 6, 7 [67] Enliang Zheng and Changchang Wu. Structure from motion using structure-less resection. In Proceedings of the IEEE International Conference on Computer Vision, pages 2075– 2083, 2015. 2 [68] Qunjie Zhou, Maxim Maximov, Or Litany, and Laura LealTaixé. The nerfect match: Exploring nerf features for visual localization. In European Conference on Computer Vision, pages 108–127. Springer, 2024. 3, 6, 7
+
+[p.12]
+
+Rethinking Pose Refinement in 3D Gaussian Splatting under Pose Prior and Geometric Uncertainty
+
+# Supplementary Material
+
+DB images
+
+# Supplementary
+
+DB images
+
+Query image
+
+Image Retrieval
+
+(b)
+
+Refined Pose
+
+Top-K Image
+
+# A. Leveraging Image Retrieval Prior
+
+Pose refinement in 3D Gaussian Splatting relies heavily on the quality of the initial pose prior, since the refinement module only adjusts the pose locally around this estimate. Consequently, the choice of pose estimator providing the prior, typically an image retrieval system, APR, or SCR, plays a crucial role in determining the overall localization performance. Among these options, image retrieval offers a unique advantage: unlike APR or SCR, it does not require any per-scene training. When combined with a 3DGS scene representation, this enables a purely geometry-driven localization pipeline that performs relocalization without additional learning. As illustrated in Fig. A, conventional 3DGS-based refinement pipelines use the pose of the Top-1 retrieved database (DB) image as the pose prior. While this approach is simple and efficient, it inherently assumes that the retrieved Top-1 image is spatially close to the query. In practice, this assumption frequently breaks down. Even if the retrieved DB image is visually similar to the query, it may still be captured from a different viewpoint, for example, the opposite side of the same building. Fig. B demonstrates such a failure case in the Cambridge Landmarks Church scene. The Top-1 retrieved image exhibits high visual similarity, yet its pose lies on the opposite side of the church, leading to a large spatial discrepancy. Refining such an incorrect prior remains challenging, regardless of the rendering quality or scene detail available in the 3DGS model. Our proposed UGS-Loc addresses this limitation by integrating retrieval results into the Monte Carlo refinement framework. Instead of relying on a single deterministic prior, we use the poses of the Top-K retrieved DB images as initial hypotheses (particles). Each hypothesis is assigned an importance weight derived from matching confidence and geometric uncertainty, allowing the system to down-weight misleading candidates and preserve only the reliable ones through resampling. As shown in Fig. B, al-
+
+Single Deterministic Pose
+
+Previous 3DGS-Pose Refinement
+
+Query image
+
+UGS-Loc
+
+(a)
+
+Image Retrieval
+
+In the supplementary material, we show • integrating retrieval-based pose initialization into our method; • a comparison using various matching methods; • an ablation study analyzing each module in our pipeline; • a runtime discussion; • an additional implementation detail.
+
+Top-1 Image
+
+Refined Pose
+
+Hypothesis Poses
+
+Figure A. Leveraging Image Retrieval into UGS-Loc. Illustration comparing deterministic 3DGS-based pose refinement and our UGS-Loc when using image retrieval as a pose prior. (a) Prior methods rely solely on the Top-1 retrieved image to obtain a single deterministic pose hypothesis, which is then refined through a 3DGS-based pipeline, making them vulnerable to incorrect or ambiguous retrieval results. (b) Our UGS-Loc instead leverages Top-K retrieved images to generate multiple pose hypotheses, followed by importance weighting and refinement. This enables the localization to suppress misleading hypotheses and converge reliably toward the true camera pose.
+
+though most initial particles lie on the incorrect side of the building, UGS-Loc samples the poses on the correct region by leveraging importance weighting, which leverage the confidence from the matching module and uncertainty of matching points. This demonstrates the robustness of our retrieval-integrated sampling scheme and highlights its advantage over traditional deterministic pose refinement. We evaluate the effectiveness of integrating image retrieval priors into our UGS-Loc framework, as shown in Tabs. A and C. We utilize NetVlad [1] as a image retrieval model. For a fair comparison, we also include an iterative extension of the standard 3DGS-based pose refinement pipeline, in which the refined pose is repeatedly fed back as the new initialization. This allows us to directly compare UGS-Loc against both the conventional single-step refinement and its iterative variant. Tab. C reports the localization results on the large-scale
+
+[p.13]
+
+Table A. Localization Result on 7scenes with Image Retrieval. We report the median translation error (cm) and rotation errors (◦ ). Pose prior is initialized with the poses of the database images retrieved by NetVlad [1]. Iteration
+
+Method
+
+Top-K
+
+Chess
+
+Fire
+
+Heads
+
+Office
+
+Pumpkin
+
+Redkitchen
+
+Stairs
+
+Avg. ↓ [cm/◦ ]
+
+GS-CPR
+
+1.66/0.43 0.56/0.16
+
+2.38/0.61 0.80/0.28
+
+1.34/0.67 0.48/0.32
+
+3.33/0.65 1.18/0.31
+
+2.16/0.45 1.13/0.25
+
+2.56/0.54 0.77/0.19
+
+4.51/1.10 2.24/0.66
+
+2.56/0.64 1.03/0.31
+
+UGS-Loc (Ours)
+
+0.40/0.13
+
+0.54/0.21
+
+0.40/0.27
+
+0.88/0.23
+
+0.85/0.19
+
+0.64/0.16
+
+1.80/0.50
+
+0.79/0.24
+
+Table B. Average Recall on 7-Scenes with Image Retrieval. We report the recall rate within the [2cm, 2◦ ] and [5cm, 5◦ ] error thresholds across the 7Scenes. Iteration
+
+Method
+
+Top-K
+
+Acc ↑ [2cm, 2◦ ]
+
+Acc ↑ [5cm, 5◦ ]
+
+GS-CPR
+
+43.0 79.9
+
+76.6 94.4
+
+UGS-Loc
+
+88.9
+
+97.2
+
+83.3
+
+97.1
+
+ACE
+
+Cambridge Landmarks dataset. Remarkably, when combined with image retrieval, our UGS-Loc achieves performance comparable to the performance of ACE [5], a Scene Coordinate Regression method that relies on perscene training. Furthermore, compared to using only the Top-1 retrieved image as a deterministic pose prior, UGSLoc reduces the median translation error by 17%, despite operating under the same retrieval assumptions and without any additional learning. Although the retrieval-based experiment involves one additional refinement iteration compared to the standard setting, the improvement remains noteworthy. This demonstrates that UGS-Loc effectively mitigates the uncertainty introduced by imperfect retrieval priors and consistently converges toward accurate poses. The evaluation on the 7Scenes dataset, presented in Tab. A, further confirms this trend. UGS-Loc robustly handles pose priors obtained from retrieval, outperforming both the original 3DGS-based refinement and its iterative variant across all scenes.
+
+# B. Various Matching Modules
+
+Our UGS-Loc framework refines poses using 2D–3D correspondences obtained by lifting 2D–2D matches through rendered depth. Since correspondence quality directly depends on the underlying 2D matcher, we additionally evaluate UGS-Loc with a broader set of matching modules beyond the main paper, ELoFTR [59], XFeat [42], and MatchAnything [27] , and report the median translation and rotation errors on the Cambridge Landmarks dataset in Tab. D. Across all matchers, UGS-Loc consistently achieves strong pose refinement performance, demonstrating that our method does not rely on any specific matching backbone. While transformer-based dense matchers generally pro-
+
+(a)
+
+(b)
+
+Figure B. Visualization of UGS-Loc with Image Retrieval. We illustrate how integrating image retrieval with our pipeline enables robust pose refinement. In the Cambridge Church scene, the deterministic Top-1 baseline (a) suffers from a failure case where the retrieved image (red box) views the church from the opposite side of the scene, yielding an incorrect pose prior. In contrast, using Top-K retrieved poses (b), UGS-Loc effectively suppresses such erroneous hypotheses and converges to the correct pose, highlighted by blue boxes.
+
+vide higher correspondence coverage, even lightweight or classical matchers yield comparable localization accuracy when combined with UGS-Loc. This robustness highlights that the gains from our framework primarily arise from uncertainty-guided sampling and multi-hypothesis pose refinement, rather than from matcher capacity itself.
+
+# C. Module Ablation
+
+Tabs. E and F report how each component of our pipeline, Monte Carlo Refinement (MCR) and Uncertainty-based PnP (UPnP), contributes to the final localization accuracy. We evaluate both DFNet [6] and ACE [5] as pose priors to analyze the generality of each module across different initialization qualities. For both priors, enabling only UPnP yields modest improvements by suppressing unreliable correspondences through depth-uncertainty guidance. Incorpo-
+
+[p.14]
+
+Table C. Localization Result on 7scenes with Image Retrieval. We report the median translation error (cm) and rotation errors (◦ ). Pose prior is initialized with the poses of the database images retrieved by NetVlad [1].
+
+Iteration
+
+Method
+
+Top-K
+
+Kings
+
+Hospital
+
+Shop
+
+Church
+
+Avg. ↓ [cm/◦ ]
+
+GS-CPR
+
+26/0.33 24/0.26 19/0.23
+
+35/0.57 27/0.46 20/0.41
+
+13/0.43 6.2/0.25 5.9/0.21
+
+23/0.61 8.8/0.27 6.6/0.22
+
+24/0.49 17/0.31 13/0.27
+
+UGS-Loc (Ours)
+
+18/0.20 18/0.19
+
+15/0.32 15/0.31
+
+4.3/0.17 4.5/0.17
+
+5.4/0.18 5.1/0.17
+
+11/0.22 11/0.21
+
+18/0.20
+
+14/0.30
+
+4.5/0.16
+
+6.5/0.21
+
+11/0.22
+
+ACE + UGS-Loc
+
+GS-CPR³ + IR
+
+UGS-Loc + IR
+
+GS-CPR³ + IR
+
+UGS-Loc + IR
+
+Error(m,º) : 0.89, 1.11
+
+Error(m,º) : 1.66, 1.34
+
+Error(m,º) : 0.75, 0.31
+
+Error(m,º) : 0.66, 1.26
+
+Error(m,º) : : 10.11, 13.03
+
+Error(m,º) : 3.16, 4.07
+
+Error(m,º) : 0.47, 2.15
+
+Error(m,º) : 1.66, 5.34
+
+Error(m,º) : 0.33, 1.27
+
+Error(m,º) : 0.08, 0.44
+
+Error(m,º) : 65.77, 179.17
+
+Error(m,º) : 0.52, 1.11
+
+GT
+
+Estimated Error(m,º) : 8.78, 11.04
+
+GT
+
+Estimated Error(m,º) : 7.04, 14.26
+
+GT
+
+Estimated Error(m,º) : 0.97, 4.49
+
+GT
+
+Estimated Error(m,º) : 4.66, 23.02
+
+Figure C. Visualization of Localization Quality on the Cambridge Landmark Dataset. Each pair of columns compares the ground-truth view (top-right) against the view rendered from (i) the iteratively modified GS-CPR refinement with 3 iterations (denoted as GS-CPR3 ) [32] and (ii) our UGS-Loc refinement (bottom-left). IR denotes that the pose prior is initialized with Image Retrieval (IR) [1]. Tighter visual alignment along the diagonal boundary indicates a more accurate pose estimate. Red bounding boxes highlight regions where misalignment is most apparent, emphasizing how UGS-Loc corrects errors that remain unresolved by deterministic 3DGS-based refinement.
+
+rating only MCR produces a larger gain, reflecting the benefit of exploring multiple pose hypotheses rather than relying on a single deterministic prior. As shown in Tab. E, applying our uncertainty-based PnP alone already improves the median translation error by roughly 11% compared to the standard 3DGS-based pose refinement. When combined with the modified Monte Carlo
+
+refinement, the performance further improves with two iterations, the MCL structure achieves a substantial reduction in both translation and rotation errors. When the two modules are combined, we observe the best performance across all scenes. Under DFNet pose prior, the combined system reduces the average error to 11cm and 0.22◦ , which is the same performace utilizing a better pose prior (ACE). This
+
+[p.15]
+
+Table D. Evaluation with Different 2D Matching Module. We report the median translation error (cm) and rotation error (◦ ) on the Cambridge Landmark dataset [19]. We utilize various matching modules to establish 2D-3D correspondences.
+
+Prior
+
+DFNet
+
+ACE
+
+Matchers
+
+Kings
+
+Hospital
+
+Shop
+
+Church
+
+Avg. ↓ [cm/◦ ]
+
+SP [45] + LG [31] Xfeat [42] ELoFTR [59] MatchAny [27] MASt3r [26]
+
+20/0.22 19/0.18 20/0.21 20/0.20 19/0.19
+
+17/0.31 15/0.28 13/0.25 14/0.25 15/0.30
+
+5.5/0.26 5.5/0.26 4.1/0.19 4.0/0.16 4.3/0.17
+
+7.7/0.25 6.6/0.20 6.5/0.20 6.3/0.20 5.8/0.18
+
+13/0.26 12/0.23 11/0.20 11/0.20 11/0.22
+
+SP [11] + LG [31] Xfeat [42] ELoFTR [59] MatchAny [27] MASt3r [26]
+
+19/0.23 19/0.19 19/0.20 19/0.20 18/0.19
+
+15/0.27 12/0.25 13/0.25 13/0.26 14/0.30
+
+4.0/0.19 3.9/0.17 3.7/0.15 3.6/0.17 4.5/0.16
+
+7.8/0.26 7.2/0.24 7.0/0.23 6.6/0.20 6.5/0.21
+
+11/0.26 11/0.21 11/0.21 11/0.21 11/0.22
+
+Table E. Module Ablation on Cambridge Landmark. We report the median translation error (cm) and rotation error (◦ ) on Cambridge Landmark dataset [19]. We utilize DFNet [6] and ACE [5] as a pose prior for module ablation. MCR and UPnP denote Monte Carlo refinement and Uncertainty sampling-based PnP optimization.
+
+Prior
+
+MCR
+
+DFNet
+
+ACE
+
+✓ ✓ ✓
+
+✓ ✓
+
+✓ ✓
+
+Kings
+
+Hospital
+
+Shop
+
+Church
+
+Avg. ↓ [cm/◦ ]
+
+21/0.25 20/0.25 19/0.20 19/0.19
+
+29/0.54 25/0.58 17/0.30 15/0.30
+
+9.4/0.35 9.2/0.34 4.4/0.18 4.3/0.17
+
+14/0.38 14/0.39 5.8/0.18 5.7/0.18
+
+19/0.38 17/0.39 12/0.22 11/0.22
+
+21/0.25 19/0.21 18/0.20 18/0.19
+
+19 /0.36 18 /0.33 15 /0.31 14 /0.29
+
+4.7/0.20 4.6/0.20 4.3/0.18 4.3/0.17
+
+9.5/0.29 8.3/0.26 6.8/0.21 6.3/0.21
+
+14/0.28 12/0.25 11/0.23 11/0.22
+
+UPnP
+
+✓
+
+Table F. Module Ablation on 7scenes [50]. We report the median translation error (cm) and rotation error (◦ ) on 7-scenes dataset. We utilize DFNet [6] as a pose prior for module ablation. MCR and UPnP denote Monte Carlo refinement and Uncertainty sampling-based PnP optimization.
+
+Prior
+
+DFNet
+
+MCR
+
+UPnP ✓
+
+✓ ✓
+
+✓
+
+Chess
+
+Fire
+
+Heads
+
+Office
+
+Pumpkin
+
+Redkitchen
+
+Stairs
+
+Avg. ↓ [cm/◦ ]
+
+0.63/0.18 0.53/0.16 0.40/0.13 0.36/0.12
+
+0.93/0.33 0.81/0.31 0.55/0.21 0.49/0.20
+
+0.56/0.36 0.58/0.38 0.38/0.25 0.36/0.25
+
+1.27/0.33 1.10/0.29 0.83/0.23 0.78/0.22
+
+1.18/0.28 0.99/0.23 0.89/0.21 0.81/0.18
+
+0.93/0.24 0.85/0.23 0.63/0.15 0.59/0.15
+
+2.18/0.59 2.40/0.63 1.18/0.35 1.19/0.35
+
+1.10/0.33 1.04/0.32 0.69/0.22 0.65/0.21
+
+consistent convergence across different priors demonstrates that each module addresses a distinct source of uncertainty. MCR mitigates pose prior bias, whereas UPnP handles geometric unreliability during 2D–3D lifting. Overall, the ablation confirms that both components contribute complementary strengths, and their combination forms a robust and reliable pose refinement pipeline independent of the choice of pose estimator.
+
+# D. Inference Cost
+
+We do not claim that UGS-Loc offers faster inference than deterministic 3DGS-based pose refinement. Because our
+
+framework integrates the conventional 3DGS refinement pipeline with an MCL-inspired multi-hypothesis strategy, additional computation is naturally introduced. However, rather than executing iterative refinement serially as in traditional 3DGS pipelines, UGS-Loc leverages multiprocessing to evaluate multiple pose hypotheses in parallel. This design helps mitigate much of the computational overhead and yields practical efficiency in multi-particle settings. Another important factor influencing inference speed is the choice of the 2D matching module. As discussed in Sec. B, UGSLoc maintains strong localization performance even when paired with lightweight matchers such as XFeat or SP+LG,
+
+[p.16]
+
+GS-CPR² + IR
+
+UGS-Loc + IR
+
+GS-CPR² + IR
+
+UGS-Loc + IR
+
+Error(cm,º) : 2.37, 0.06
+
+Error(cm,º) : 40.43, 76.19
+
+Error(cm,º) : 1.33, 0.52
+
+Error(cm,º) : 1.45, 0.19
+
+Error(cm,º) : 27.62, 6.93
+
+Error(cm,º) : 1.55, 0.27
+
+GT
+
+Estimated Error(cm,º) : 51.38, 11.51
+
+GT
+
+Estimated Error(cm,º) : 51.24, 16.34
+
+Figure D. Visualization of Localization Quality on the 7-Scenes Dataset. Each pair of columns compares the ground-truth view (topright) against the view rendered from (i) the iteratively modified GS-CPR refinement with 2 iterations (denoted as GS-CPR2 ) [32] and (ii) our UGS-Loc refinement (bottom-left). IR denotes that the pose prior is initialized with Image Retrieval (IR) [1].
+
+providing flexibility for balancing speed and accuracy beyond the MASt3r-based configuration. Comparison with GS-CPR. Due to differences in hardware, a direct inference time comparison with GS-CPR [32] requires normalization. According to the original GS-CPR paper, the runtime of each component is as follows: 3.7ms for a single rendering, 71ms for a MASt3r [26] forward pass, and 94 ms for the PnP optimization with MASt3r matching. However, under our environment, using the same codebase, rendering, MASt3r inference, and PnP optimization take 12.4ms, 189ms, and 182ms, respectively, showing a consistent slowdown across all processes. This discrepancy arises from hardware differences rather than algorithmic overhead.
+
+# E. Additional Implementation Detail
+
+This section addresses the hyperparameters and implementation details used in our pose refinement pipeline. UGSLoc performs PnP-based refinement over two iterations, maintaining eight particles per iteration. For efficiency, we use a 256 resolution in the first iteration and a 512 resolution in the second. For PnP optimization, the reprojection error threshold is set to 1.0 px for 7Scenes and 2.5 px or Cambridge. The maximum number of iterations for PnP-RANSAC is fixed to 1000, consistent with GSCPR [32]. Our uncertainty-guided sampling–based PnP terminates early once the confidence threshold reaches 0.99. To prevent extreme values in correspondence uncertainty values ui , we apply percentile clipping using the 5%–95%
+
+range. During the final iteration of Monte Carlo refinement, we re-render all particles from their refined poses and compute SSIM scores [60] to obtain the particle weights. For 7Scenes, the final pose is obtained via a weighted average, whereas for Cambridge, we select the best single particle to avoid performance degradation caused by noisy samples. For scene representation, we adopt Scaffold-GS [35] and apply object and sky masks obtained from an off-the-shelf model [9] to prevent overly noisy Gaussian reconstructions. Unlike several prior localization works [17, 28], our 7Scenes experiments train the Gaussian Splatting model using RGB images only, without requiring depth supervision or per-scene fine-tuning with deep features beyond GS training.
+
+[p.17]
+
+GS-CPR² + IR
+
+UGS-Loc + IR
+
+GS-CPR² + IR
+
+UGS-Loc + IR
+
+Error(cm,º) : 0.74, 0.23
+
+Error(cm,º) : 29.9, 1.80
+
+Error(cm,º) : 1.33, 0.52
+
+Error(cm,º) : 0.78, 0.07
+
+Error(cm,º) : 11.06, 2.58
+
+Error(cm,º) : 0.89, 0.25
+
+Error(cm,º) : 0.68, 0.37
+
+Error(cm,º) : 22.21, 17.67
+
+Error(cm,º) : 0.37, 0.40
+
+Error(cm,º) : 214.78, 49.65
+
+Error(cm,º) : 111.85, 11.85
+
+Error(cm,º) : 1.09, 0.15
+
+Error(cm,º) : 0.81, 0.26
+
+Error(cm,º) : 285.10, 17.88
+
+Error(cm,º) : 1.03, 0.53
+
+GT
+
+Estimated Error(cm,º) : 6.34, 1.80
+
+GT
+
+Estimated Error(cm,º) : 10.86, 3.03
+
+GT
+
+Estimated Error(cm,º) : 10.17, 3.41
+
+GT
+
+Estimated Error(cm,º) : 214.78, 49.65
+
+GT
+
+Estimated Error(cm,º) : 551.39, 130.70
+
+Figure E. Visualization of Localization Quality on the 7-Scenes Dataset. Each pair of columns compares the ground-truth view (topright) against the view rendered from (i) the iteratively modified GS-CPR refinement with 2 iterations (denoted as GS-CPR2 ) [32] and (ii) our UGS-Loc refinement (bottom-left). IR denotes that the pose prior is initialized with Image Retrieval (IR) [1].

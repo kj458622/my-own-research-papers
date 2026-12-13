@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write(papers/**)",
+      "Edit(papers/**)",
+      "Write(docs/compound-log.md)",
+      "Edit(docs/compound-log.md)",
+      "Bash(python3 scripts/extract_pdf.py:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(curl -sL -o papers/*:*)"
+    ]
+  }
+}

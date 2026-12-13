@@ -1,0 +1,167 @@
+[
+  {
+    "id": "00",
+    "number": "",
+    "title": "Front matter",
+    "label": "Front matter",
+    "level": 1,
+    "kind": "front",
+    "page_start": 1,
+    "words": 67,
+    "file": "sections/00_front-matter.md"
+  },
+  {
+    "id": "01",
+    "number": "",
+    "title": "Abstract",
+    "label": "Abstract",
+    "level": 1,
+    "kind": "abstract",
+    "page_start": 1,
+    "words": 203,
+    "file": "sections/01_abstract.md"
+  },
+  {
+    "id": "02",
+    "number": "I",
+    "title": "INTRODUCTION",
+    "label": "I. INTRODUCTION",
+    "level": 1,
+    "kind": "body",
+    "page_start": 1,
+    "words": 927,
+    "file": "sections/02_introduction.md"
+  },
+  {
+    "id": "03",
+    "number": "II",
+    "title": "RELATED WORK",
+    "label": "II. RELATED WORK",
+    "level": 1,
+    "kind": "body",
+    "page_start": 2,
+    "words": 463,
+    "file": "sections/03_related-work.md"
+  },
+  {
+    "id": "04",
+    "number": "III",
+    "title": "FEATURE EXTRACTION AND MATCHING",
+    "label": "III. FEATURE EXTRACTION AND MATCHING",
+    "level": 1,
+    "kind": "body",
+    "page_start": 3,
+    "words": 309,
+    "file": "sections/04_feature-extraction-and-matching.md"
+  },
+  {
+    "id": "05",
+    "number": "IV",
+    "title": "GEOMETRY- INDUCED ANISOTROPIC BUNDLE",
+    "label": "IV. GEOMETRY- INDUCED ANISOTROPIC BUNDLE",
+    "level": 1,
+    "kind": "body",
+    "page_start": 3,
+    "words": 102,
+    "file": "sections/05_geometry-induced-anisotropic-bundle.md"
+  },
+  {
+    "id": "06",
+    "number": "A",
+    "title": "Anisotropic Correspondence Covariance",
+    "label": "A. Anisotropic Correspondence Covariance",
+    "level": 2,
+    "kind": "body",
+    "page_start": 3,
+    "words": 640,
+    "file": "sections/06_anisotropic-correspondence-covariance.md"
+  },
+  {
+    "id": "07",
+    "number": "B",
+    "title": "Geometry-induced Learning of Covariances",
+    "label": "B. Geometry-induced Learning of Covariances",
+    "level": 2,
+    "kind": "body",
+    "page_start": 5,
+    "words": 291,
+    "file": "sections/07_geometry-induced-learning-of-covariances.md"
+  },
+  {
+    "id": "08",
+    "number": "C",
+    "title": "Implicit Backpropagation for Covariance Learning",
+    "label": "C. Implicit Backpropagation for Covariance Learning",
+    "level": 2,
+    "kind": "body",
+    "page_start": 5,
+    "words": 455,
+    "file": "sections/08_implicit-backpropagation-for-covariance.md"
+  },
+  {
+    "id": "09",
+    "number": "V",
+    "title": "EXPERIMENTS",
+    "label": "V. EXPERIMENTS",
+    "level": 1,
+    "kind": "body",
+    "page_start": 6,
+    "words": 0,
+    "file": "sections/09_experiments.md"
+  },
+  {
+    "id": "10",
+    "number": "A",
+    "title": "Validation of Geometry-Aware Covariance Estimation",
+    "label": "A. Validation of Geometry-Aware Covariance Estimation",
+    "level": 2,
+    "kind": "body",
+    "page_start": 6,
+    "words": 829,
+    "file": "sections/10_validation-of-geometry-aware-covariance.md"
+  },
+  {
+    "id": "11",
+    "number": "B",
+    "title": "Trajectory Evaluation",
+    "label": "B. Trajectory Evaluation",
+    "level": 2,
+    "kind": "body",
+    "page_start": 7,
+    "words": 266,
+    "file": "sections/11_trajectory-evaluation.md"
+  },
+  {
+    "id": "12",
+    "number": "C",
+    "title": "Ablation Study",
+    "label": "C. Ablation Study",
+    "level": 2,
+    "kind": "body",
+    "page_start": 7,
+    "words": 269,
+    "file": "sections/12_ablation-study.md"
+  },
+  {
+    "id": "13",
+    "number": "VI",
+    "title": "CONCLUSION",
+    "label": "VI. CONCLUSION",
+    "level": 1,
+    "kind": "body",
+    "page_start": 8,
+    "words": 141,
+    "file": "sections/13_conclusion.md"
+  },
+  {
+    "id": "14",
+    "number": "",
+    "title": "REFERENCES",
+    "label": "REFERENCES",
+    "level": 1,
+    "kind": "references",
+    "page_start": 8,
+    "words": 798,
+    "file": "sections/14_references.md"
+  }
+]

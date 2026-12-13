@@ -1,0 +1,25 @@
+{
+  "stage": "analyzed",
+  "added_at": "2026-11-05T01:14:03.774Z",
+  "source": "upload:Risk-Aware Semantic Grounding for Trustworthy.pdf",
+  "pipeline": {
+    "running": false,
+    "stage": "done",
+    "started_at": "2026-11-05T01:14:04.507Z",
+    "overview": "done",
+    "translate": {
+      "done": 22,
+      "total": 22
+    },
+    "chapters": {
+      "done": 15,
+      "total": 15
+    },
+    "figures": {
+      "done": 6,
+      "total": 6
+    },
+    "errors": [],
+    "finished_at": "2026-11-05T01:41:36.953Z"
+  }
+}

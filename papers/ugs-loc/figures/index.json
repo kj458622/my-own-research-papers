@@ -1,0 +1,206 @@
+[
+  {
+    "id": "fig-1-p1",
+    "kind": "figure",
+    "number": 1,
+    "label": "Figure 1",
+    "caption": "Figure 1. UGS-Loc. Our proposed framework refines camera pose by incorporating pose prior uncertainty via Monte Carlo sampling and geometric uncertainty via Uncertainty fields, achieving robust localization without retraining.",
+    "page": 1,
+    "bbox": [
+      295.4,
+      97.6,
+      561.5,
+      469.8
+    ],
+    "file": "figures/fig-1-p1.png",
+    "confidence": "high",
+    "sections": [
+      "02"
+    ],
+    "mentions": [
+      "02"
+    ]
+  },
+  {
+    "id": "fig-2-p2",
+    "kind": "figure",
+    "number": 2,
+    "label": "Figure 2",
+    "caption": "Figure 2. Comparison between Previous 3DGS-based Pose Refinement and Our Proposed UGS-Loc. (a) Existing pipelines refine a single deterministic pose prior using rendered depth, which makes them vulnerable to inaccurate priors and geometric errors—leading to bad correspondences and unstable refinement. (b) Our method instead applies Monte Carlo pose sampling and geometric uncertainty from Fisher Information to guide correspondences and focus refinement on reliable regions, achieving robust pose estimation even under poor pose priors and uncertain geometry.",
+    "page": 2,
+    "bbox": [
+      50.5,
+      66.0,
+      561.5,
+      283.7
+    ],
+    "file": "figures/fig-2-p2.png",
+    "confidence": "high",
+    "sections": [
+      "02",
+      "05"
+    ],
+    "mentions": [
+      "02",
+      "05"
+    ]
+  },
+  {
+    "id": "fig-3-p4",
+    "kind": "figure",
+    "number": 3,
+    "label": "Figure 3",
+    "caption": "Figure 3. Distributions of Error–Confidence and Error–Uncertainty. We visualize the relationship between translation error and the aggregated matcher confidence (a,c) or aggregated depth uncertainty (b,d) for frames from the Kings (blue) and Hospital (orange) scenes of the Cambridge dataset. For each frame, the x-axis value represents the sum of confidence or uncertainty across all its 2D–2D correspon- dences. The green trend line illustrates that higher confidence and lower uncertainty consistently correlate with smaller localization errors.",
+    "page": 4,
+    "bbox": [
+      47.3,
+      64.9,
+      565.0,
+      234.8
+    ],
+    "file": "figures/fig-3-p4.png",
+    "confidence": "high",
+    "sections": [
+      "05",
+      "06"
+    ],
+    "mentions": [
+      "05",
+      "06"
+    ]
+  },
+  {
+    "id": "fig-4-p5",
+    "kind": "figure",
+    "number": 4,
+    "label": "Figure 4",
+    "caption": "Figure 4. Effect of Uncertainty-based PnP. We visualize the rendered uncertainty map together with 2D–2D correspondences projected onto the synthesized view. Green and red points denote inlier and outlier points, respectively. When applying our uncertainty-guided PnP, correspondences located in high-",
+    "page": 5,
+    "bbox": [
+      0,
+      64.6,
+      302.7,
+      263.3
+    ],
+    "file": "figures/fig-4-p5.png",
+    "confidence": "high",
+    "sections": [
+      "06",
+      "07"
+    ],
+    "mentions": [
+      "06",
+      "07"
+    ]
+  },
+  {
+    "id": "fig-5-p6",
+    "kind": "figure",
+    "number": 5,
+    "label": "Figure 5",
+    "caption": "Figure 5. Visualization of Localization Quality on the 7-Scenes dataset. Each triplet of images compares the ground-truth view (top-left) with the view rendered from (i) the input pose prior, (ii) the baseline GS-CPR refinement, and (iii) our UGS-Loc refinement (bottom-right). A closer alignment along the diagonal boundary indicates better pose accuracy.",
+    "page": 6,
+    "bbox": [
+      45.7,
+      65.6,
+      561.5,
+      268.4
+    ],
+    "file": "figures/fig-5-p6.png",
+    "confidence": "high",
+    "sections": [
+      "08"
+    ],
+    "mentions": [
+      "08"
+    ]
+  },
+  {
+    "id": "tab-1-p6",
+    "kind": "table",
+    "number": 1,
+    "label": "Table 1",
+    "caption": "Table 1. Localization Results on 7Scenes dataset. We report the median translation errors (cm) and rotation errors (◦). The best and second-best results are in bold and underline.",
+    "page": 6,
+    "bbox": [
+      50.5,
+      259.1,
+      561.5,
+      721.2
+    ],
+    "file": "figures/tab-1-p6.png",
+    "confidence": "high",
+    "sections": [
+      "08"
+    ],
+    "mentions": [
+      "08"
+    ]
+  },
+  {
+    "id": "tab-2-p7",
+    "kind": "table",
+    "number": 2,
+    "label": "Table 2",
+    "caption": "Table 2. Average Recall on 7-Scenes. We report the recall rate Table 3. Localization Results on 12Scenes dataset. We present within the [2cm,2◦] and [5cm,5◦] error thresholds across the the average percentage of frames whose estimated poses satisfy the",
+    "page": 7,
+    "bbox": [
+      50.5,
+      64.6,
+      561.5,
+      229.8
+    ],
+    "file": "figures/tab-2-p7.png",
+    "confidence": "high",
+    "sections": [
+      "08"
+    ],
+    "mentions": [
+      "08"
+    ]
+  },
+  {
+    "id": "tab-4-p7",
+    "kind": "table",
+    "number": 4,
+    "label": "Table 4",
+    "caption": "Table 4. Localization Results on Cambridge Landmark dataset. We report the median translation errors (cm) and rota-",
+    "page": 7,
+    "bbox": [
+      309.2,
+      216.5,
+      561.5,
+      469.2
+    ],
+    "file": "figures/tab-4-p7.png",
+    "confidence": "high",
+    "sections": [
+      "09"
+    ],
+    "mentions": [
+      "09"
+    ]
+  },
+  {
+    "id": "tab-5-p8",
+    "kind": "table",
+    "number": 5,
+    "label": "Table 5",
+    "caption": "Table 5. Evaluating the Number of Particles for Refinement. Table 6. Evaluation with Different 2D Matching Module. We We report the median translation and rotation errors (cm/◦) on compare our probabilistic refinement framework using sparse fea- the Cambridge Landmarks dataset across different particle counts ture matchers (SuperPoint (SP) [11] + LightGlue (LG) [31]) and used in the Monte Carlo Refinement. PP and NP denote pose prior dense correspondence model (MASt3r [26]). and the number of particles",
+    "page": 8,
+    "bbox": [
+      50.5,
+      64.6,
+      561.5,
+      356.2
+    ],
+    "file": "figures/tab-5-p8.png",
+    "confidence": "high",
+    "sections": [
+      "09"
+    ],
+    "mentions": [
+      "09"
+    ]
+  }
+]

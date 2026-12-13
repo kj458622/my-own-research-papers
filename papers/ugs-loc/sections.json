@@ -1,0 +1,233 @@
+[
+  {
+    "id": "00",
+    "number": "",
+    "title": "Front matter",
+    "label": "Front matter",
+    "level": 1,
+    "kind": "front",
+    "page_start": 1,
+    "words": 31,
+    "file": "sections/00_front-matter.md"
+  },
+  {
+    "id": "01",
+    "number": "",
+    "title": "Abstract",
+    "label": "Abstract",
+    "level": 1,
+    "kind": "abstract",
+    "page_start": 1,
+    "words": 201,
+    "file": "sections/01_abstract.md"
+  },
+  {
+    "id": "02",
+    "number": "1",
+    "title": "Introduction",
+    "label": "1 Introduction",
+    "level": 1,
+    "kind": "body",
+    "page_start": 1,
+    "words": 643,
+    "file": "sections/02_introduction.md"
+  },
+  {
+    "id": "03",
+    "number": "2",
+    "title": "Related Works",
+    "label": "2 Related Works",
+    "level": 1,
+    "kind": "body",
+    "page_start": 2,
+    "words": 971,
+    "file": "sections/03_related-works.md"
+  },
+  {
+    "id": "04",
+    "number": "3",
+    "title": "Method",
+    "label": "3 Method",
+    "level": 1,
+    "kind": "body",
+    "page_start": 3,
+    "words": 0,
+    "file": "sections/04_method.md"
+  },
+  {
+    "id": "05",
+    "number": "3.1",
+    "title": "Overview",
+    "label": "3.1 Overview",
+    "level": 2,
+    "kind": "body",
+    "page_start": 3,
+    "words": 477,
+    "file": "sections/05_overview.md"
+  },
+  {
+    "id": "06",
+    "number": "3.2",
+    "title": "Monte Carlo Refinement",
+    "label": "3.2 Monte Carlo Refinement",
+    "level": 2,
+    "kind": "body",
+    "page_start": 4,
+    "words": 571,
+    "file": "sections/06_monte-carlo-refinement.md"
+  },
+  {
+    "id": "07",
+    "number": "3.3",
+    "title": "Fisher Information Guided Pose Refinement",
+    "label": "3.3 Fisher Information Guided Pose Refinement",
+    "level": 2,
+    "kind": "body",
+    "page_start": 5,
+    "words": 492,
+    "file": "sections/07_fisher-information-guided-pose-refinemen.md"
+  },
+  {
+    "id": "08",
+    "number": "4",
+    "title": "Experiments",
+    "label": "4 Experiments",
+    "level": 1,
+    "kind": "body",
+    "page_start": 5,
+    "words": 1470,
+    "file": "sections/08_experiments.md"
+  },
+  {
+    "id": "09",
+    "number": "4.1",
+    "title": "Benchmark Results",
+    "label": "4.1 Benchmark Results",
+    "level": 2,
+    "kind": "body",
+    "page_start": 7,
+    "words": 1366,
+    "file": "sections/09_benchmark-results.md"
+  },
+  {
+    "id": "10",
+    "number": "4.2",
+    "title": "Ablation Study",
+    "label": "4.2 Ablation Study",
+    "level": 2,
+    "kind": "body",
+    "page_start": 8,
+    "words": 185,
+    "file": "sections/10_ablation-study.md"
+  },
+  {
+    "id": "11",
+    "number": "5",
+    "title": "Conclusion",
+    "label": "5 Conclusion",
+    "level": 1,
+    "kind": "body",
+    "page_start": 8,
+    "words": 104,
+    "file": "sections/11_conclusion.md"
+  },
+  {
+    "id": "12",
+    "number": "",
+    "title": "Acknowledgements",
+    "label": "Acknowledgements",
+    "level": 1,
+    "kind": "ack",
+    "page_start": 9,
+    "words": 75,
+    "file": "sections/12_acknowledgements.md"
+  },
+  {
+    "id": "13",
+    "number": "",
+    "title": "References",
+    "label": "References",
+    "level": 1,
+    "kind": "references",
+    "page_start": 9,
+    "words": 2534,
+    "file": "sections/13_references.md"
+  },
+  {
+    "id": "14",
+    "number": "",
+    "title": "Supplementary Material",
+    "label": "Supplementary Material",
+    "level": 1,
+    "kind": "appendix",
+    "page_start": 12,
+    "words": 2,
+    "file": "sections/14_supplementary-material.md"
+  },
+  {
+    "id": "15",
+    "number": "",
+    "title": "Supplementary",
+    "label": "Supplementary",
+    "level": 1,
+    "kind": "appendix",
+    "page_start": 12,
+    "words": 12,
+    "file": "sections/15_supplementary.md"
+  },
+  {
+    "id": "16",
+    "number": "A",
+    "title": "Leveraging Image Retrieval Prior",
+    "label": "A. Leveraging Image Retrieval Prior",
+    "level": 1,
+    "kind": "appendix",
+    "page_start": 12,
+    "words": 970,
+    "file": "sections/16_leveraging-image-retrieval-prior.md"
+  },
+  {
+    "id": "17",
+    "number": "B",
+    "title": "Various Matching Modules",
+    "label": "B. Various Matching Modules",
+    "level": 1,
+    "kind": "appendix",
+    "page_start": 13,
+    "words": 228,
+    "file": "sections/17_various-matching-modules.md"
+  },
+  {
+    "id": "18",
+    "number": "C",
+    "title": "Module Ablation",
+    "label": "C. Module Ablation",
+    "level": 1,
+    "kind": "appendix",
+    "page_start": 13,
+    "words": 1250,
+    "file": "sections/18_module-ablation.md"
+  },
+  {
+    "id": "19",
+    "number": "D",
+    "title": "Inference Cost",
+    "label": "D. Inference Cost",
+    "level": 1,
+    "kind": "appendix",
+    "page_start": 15,
+    "words": 357,
+    "file": "sections/19_inference-cost.md"
+  },
+  {
+    "id": "20",
+    "number": "E",
+    "title": "Additional Implementation Detail",
+    "label": "E. Additional Implementation Detail",
+    "level": 1,
+    "kind": "appendix",
+    "page_start": 16,
+    "words": 458,
+    "file": "sections/20_additional-implementation-detail.md"
+  }
+]

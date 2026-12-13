@@ -1,0 +1,134 @@
+[
+  {
+    "id": "fig-1-p5",
+    "kind": "figure",
+    "number": 1,
+    "label": "Figure 1",
+    "caption": "Fig.1: Architecture of the proposed Risk-Aware Semantic Grounding framework. Grounding risk is estimated prior to planning to support execute, clarify, or reject decisions.",
+    "page": 5,
+    "bbox": [
+      126.3,
+      82.9,
+      489.0,
+      358.7
+    ],
+    "file": "figures/fig-1-p5.png",
+    "confidence": "high",
+    "sections": [
+      "09"
+    ],
+    "mentions": [
+      "09"
+    ]
+  },
+  {
+    "id": "fig-2-p8",
+    "kind": "figure",
+    "number": 2,
+    "label": "Figure 2",
+    "caption": "Fig.2: Smart home environment for a home assistant robot",
+    "page": 8,
+    "bbox": [
+      135.9,
+      234.3,
+      479.5,
+      407.2
+    ],
+    "file": "figures/fig-2-p8.png",
+    "confidence": "high",
+    "sections": [
+      "14"
+    ],
+    "mentions": [
+      "14"
+    ]
+  },
+  {
+    "id": "tab-1-p9",
+    "kind": "table",
+    "number": 1,
+    "label": "Table 1",
+    "caption": "Table 1: Composition of the TRUST-NAV benchmark.",
+    "page": 9,
+    "bbox": [
+      149.4,
+      118.1,
+      465.9,
+      226.3
+    ],
+    "file": "figures/tab-1-p9.png",
+    "confidence": "high",
+    "sections": [
+      "15"
+    ],
+    "mentions": [
+      "15"
+    ]
+  },
+  {
+    "id": "tab-2-p12",
+    "kind": "table",
+    "number": 2,
+    "label": "Table 2",
+    "caption": "Table 2: Overall planning accuracy (%) on the TRUST-NAV benchmark.",
+    "page": 12,
+    "bbox": [
+      140.2,
+      551.1,
+      475.2,
+      647.9
+    ],
+    "file": "figures/tab-2-p12.png",
+    "confidence": "high",
+    "sections": [
+      "19"
+    ],
+    "mentions": [
+      "19"
+    ]
+  },
+  {
+    "id": "fig-3-p13",
+    "kind": "figure",
+    "number": 3,
+    "label": "Figure 3",
+    "caption": "Fig.3: Planning performance of all evaluated planners.",
+    "page": 13,
+    "bbox": [
+      126.8,
+      82.9,
+      488.6,
+      296.5
+    ],
+    "file": "figures/fig-3-p13.png",
+    "confidence": "high",
+    "sections": [
+      "19"
+    ],
+    "mentions": [
+      "19"
+    ]
+  },
+  {
+    "id": "tab-3-p14",
+    "kind": "table",
+    "number": 3,
+    "label": "Table 3",
+    "caption": "Table 3: Decision accuracy (%) across different TRUST-NAV benchmark cate- gories.",
+    "page": 14,
+    "bbox": [
+      126.8,
+      118.1,
+      491.9,
+      237.9
+    ],
+    "file": "figures/tab-3-p14.png",
+    "confidence": "high",
+    "sections": [
+      "20"
+    ],
+    "mentions": [
+      "20"
+    ]
+  }
+]
